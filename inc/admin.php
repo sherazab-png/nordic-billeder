@@ -29,6 +29,7 @@ add_action( 'admin_post_nb_act', function () {
 	check_admin_referer( 'nb_act_' . $id );
 	$b = nb_get( 'id', $id ); if ( ! $b ) { wp_die( 'Ukendt booking' ); }
 	$act = sanitize_key( $_POST['act'] ?? '' );
+	if ( in_array( $act, array( 'approve', 'reject' ), true ) && ! current_user_can( 'nb_view_health' ) ) { wp_die( 'Kun lægen kan godkende eller afvise.' ); }
 	$amt = isset( $_POST['amount'] ) && '' !== $_POST['amount'] ? (int) round( (float) str_replace( ',', '.', (string) $_POST['amount'] ) * 100 ) : null;
 	$msg = nb_do_action( $b, $act, $amt );
 	wp_safe_redirect( add_query_arg( array( 'page' => 'nb-bookings', 'b' => $id, 'msg' => rawurlencode( $msg ) ), admin_url( 'admin.php' ) ) ); exit;
@@ -88,14 +89,15 @@ function nb_admin_bookings() {
 	if ( 'paid' === $st ) { $where = "status='paid'"; }
 	elseif ( 'problem' === $st ) { $where = "(mail_state LIKE 'fejl:%' OR status='refund_failed')"; }
 	elseif ( 'all' === $st ) { $where = '1=1'; }
-	$rows = $wpdb->get_results( 'SELECT id, ref, starts_utc, status, name, mail_state, refunded, amount, visit_at FROM ' . nb_t( 'bookings' ) . " WHERE $where ORDER BY starts_utc DESC LIMIT 300" );
+	elseif ( 'mm' === $st ) { echo '<div class="wrap"><h1>Bookinger</h1><p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=nb-bookings' ) ) . '">Tilbage</a></p>' . ( ! empty( $_GET['msg'] ) ? '<div class="notice notice-success"><p>' . esc_html( wp_unslash( $_GET['msg'] ) ) . '</p></div>' : '' ); nb_mm_list(); echo '</div>'; return; }
+	$rows = $wpdb->get_results( 'SELECT id, ref, starts_utc, status, name, mail_state, refunded, amount, visit_at, mm_at, mm_del_at FROM ' . nb_t( 'bookings' ) . " WHERE $where ORDER BY starts_utc DESC LIMIT 300" );
 	echo '<div class="wrap"><h1>Bookinger</h1><p>';
-	foreach ( array( '' => 'Aktuelle', 'paid' => 'Afventer læge', 'problem' => 'Fejl', 'all' => 'Alle' ) as $k => $l ) { echo '<a class="button' . ( $st === $k ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=nb-bookings' . ( $k ? '&st=' . $k : '' ) ) ) . '">' . esc_html( $l ) . '</a> '; }
-	echo '</p><table class="widefat striped"><thead><tr><th>Tid</th><th>Navn</th><th>Status</th><th>Betaling</th><th>E-mail</th><th></th></tr></thead><tbody>';
+	foreach ( array( '' => 'Aktuelle', 'paid' => 'Afventer læge', 'mm' => 'MultiMed', 'problem' => 'Fejl', 'all' => 'Alle' ) as $k => $l ) { echo '<a class="button' . ( $st === $k ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=nb-bookings' . ( $k ? '&st=' . $k : '' ) ) ) . '">' . esc_html( $l ) . '</a> '; }
+	echo '</p><table class="widefat striped"><thead><tr><th>Tid</th><th>Navn</th><th>Status</th><th>Betaling</th><th>E-mail</th><th>MultiMed</th><th></th></tr></thead><tbody>';
 	foreach ( $rows as $r ) {
-		echo '<tr><td>' . esc_html( nb_local( $r->starts_utc, 'd.m.Y H:i' ) ) . '</td><td>' . esc_html( $r->name ) . '</td><td>' . esc_html( nb_status_label( $r->status ) ) . ( 'paid' === $r->status && ! $r->visit_at ? ' <i>(svar mangler)</i>' : '' ) . '</td><td>' . esc_html( number_format( $r->amount / 100, 0, ',', '.' ) ) . ' kr.' . ( $r->refunded ? ' (refunderet ' . esc_html( number_format( $r->refunded / 100, 2, ',', '.' ) ) . ')' : '' ) . '</td><td>' . ( 0 === strpos( (string) $r->mail_state, 'fejl' ) ? '<b style="color:#b32d2e">Fejlet</b>' : 'OK' ) . '</td><td><a href="' . esc_url( admin_url( 'admin.php?page=nb-bookings&b=' . (int) $r->id ) ) . '">Åbn</a></td></tr>';
+		echo '<tr><td>' . esc_html( nb_local( $r->starts_utc, 'd.m.Y H:i' ) ) . '</td><td>' . esc_html( $r->name ) . '</td><td>' . esc_html( nb_status_label( $r->status ) ) . ( 'paid' === $r->status && ! $r->visit_at ? ' <i>(svar mangler)</i>' : '' ) . '</td><td>' . esc_html( number_format( $r->amount / 100, 0, ',', '.' ) ) . ' kr.' . ( $r->refunded ? ' (refunderet ' . esc_html( number_format( $r->refunded / 100, 2, ',', '.' ) ) . ')' : '' ) . '</td><td>' . ( 0 === strpos( (string) $r->mail_state, 'fejl' ) ? '<b style="color:#b32d2e">Fejlet</b>' : 'OK' ) . '</td><td>' . esc_html( nb_mm_label( nb_mm_state( $r ) ) ) . '</td><td><a href="' . esc_url( admin_url( 'admin.php?page=nb-bookings&b=' . (int) $r->id ) ) . '">Åbn</a></td></tr>';
 	}
-	if ( ! $rows ) { echo '<tr><td colspan="6">Ingen bookinger.</td></tr>'; }
+	if ( ! $rows ) { echo '<tr><td colspan="7">Ingen bookinger.</td></tr>'; }
 	echo '</tbody></table></div>';
 }
 
@@ -127,8 +129,10 @@ function nb_admin_detail( $id ) {
 			echo '<p class="description">Opbevares krypteret og slettes ' . esc_html( $b->purge_after ? nb_local( $b->purge_after, 'd.m.Y' ) : '-' ) . '. Overfør berettigelsen til journalen inden da.</p>';
 		}
 	}
-	echo '</td></tr></table><h2>Handlinger</h2>';
-	if ( 'paid' === $b->status ) {
+	echo '</td></tr></table>';
+	nb_mm_box( $b );
+	echo '<h2>Handlinger</h2>';
+	if ( 'paid' === $b->status && current_user_can( 'nb_view_health' ) ) {
 		if ( $b->visit_at ) { nb_btn( $b, 'approve', 'Godkend scanningen', 'button button-primary' ); } else { echo '<p><i>Godkend bliver tilgængelig, når patienten har besvaret de supplerende spørgsmål.</i></p>'; }
 		nb_btn( $b, 'reject', 'Afvis og refunder hele beløbet', 'button', '', 'Afvis og refunder hele beløbet? Patienten får besked.' );
 	}
@@ -146,59 +150,6 @@ function nb_admin_detail( $id ) {
 	echo '</tbody></table></div>';
 }
 
-/* Tider: opret serier, luk/åbn og slet ledige tider. */
-function nb_admin_slots() {
-	global $wpdb; $msg = '';
-	if ( 'POST' === $_SERVER['REQUEST_METHOD'] && check_admin_referer( 'nb_slots' ) ) {
-		if ( isset( $_POST['gen'] ) ) {
-			$from = sanitize_text_field( $_POST['from'] ); $to = sanitize_text_field( $_POST['to'] );
-			$t1 = sanitize_text_field( $_POST['t1'] ); $t2 = sanitize_text_field( $_POST['t2'] ); $step = max( 10, (int) $_POST['step'] );
-			$days = array_map( 'intval', (array) ( $_POST['wd'] ?? array() ) ); $n = 0;
-			if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) && preg_match( '/^\d{2}:\d{2}$/', $t1 ) && preg_match( '/^\d{2}:\d{2}$/', $t2 ) && strtotime( $to ) - strtotime( $from ) <= 366 * DAY_IN_SECONDS ) {
-				for ( $d = new DateTime( $from, nb_tz() ); $d->format( 'Y-m-d' ) <= $to; $d->modify( '+1 day' ) ) {
-					if ( ! in_array( (int) $d->format( 'N' ), $days, true ) ) { continue; }
-					$a = new DateTime( $d->format( 'Y-m-d' ) . ' ' . $t1, nb_tz() ); $e = new DateTime( $d->format( 'Y-m-d' ) . ' ' . $t2, nb_tz() );
-					for ( ; $a < $e; $a->modify( '+' . $step . ' minutes' ) ) {
-						$u = clone $a; $u->setTimezone( new DateTimeZone( 'UTC' ) );
-						$n += (int) $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . nb_t( 'slots' ) . " (starts_utc, dur_min, status) VALUES (%s, %d, 'open')", $u->format( 'Y-m-d H:i:s' ), $step ) );
-					}
-				}
-				nb_log( null, 'slots_add', $n . ' tider ' . $from . ' - ' . $to ); $msg = $n . ' nye tider oprettet.';
-			} else { $msg = 'Ugyldige værdier.'; }
-		}
-		if ( isset( $_POST['toggle'] ) ) {
-			$id = (int) $_POST['toggle'];
-			$wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'slots' ) . " SET status=IF(status='open','closed','open') WHERE id=%d AND booking_id IS NULL", $id ) );
-			$msg = 'Tid ændret.';
-		}
-		if ( isset( $_POST['delday'] ) ) {
-			$day = sanitize_text_field( $_POST['delday'] );
-			$a = new DateTime( $day . ' 00:00', nb_tz() ); $a->setTimezone( new DateTimeZone( 'UTC' ) ); $e = clone $a; $e->modify( '+1 day' );
-			$n = $wpdb->query( $wpdb->prepare( 'DELETE FROM ' . nb_t( 'slots' ) . ' WHERE booking_id IS NULL AND starts_utc >= %s AND starts_utc < %s AND id NOT IN (SELECT slot_id FROM ' . nb_t( 'bookings' ) . ')', $a->format( 'Y-m-d H:i:s' ), $e->format( 'Y-m-d H:i:s' ) ) );
-			nb_log( null, 'slots_del', $day . ': ' . (int) $n ); $msg = (int) $n . ' ledige tider slettet.';
-		}
-	}
-	echo '<div class="wrap"><h1>Tider</h1>' . ( $msg ? '<div class="notice notice-info"><p>' . esc_html( $msg ) . '</p></div>' : '' );
-	echo '<h2>Opret tider</h2><form method="post">'; wp_nonce_field( 'nb_slots' );
-	echo '<p>Fra <input type="date" name="from" required> til <input type="date" name="to" required> &nbsp; kl. <input type="time" name="t1" value="08:30" required> - <input type="time" name="t2" value="15:00" required> &nbsp; hvert <input type="number" name="step" value="20" min="10" style="width:60px"> min.</p><p>';
-	foreach ( array( 1 => 'Man', 2 => 'Tir', 3 => 'Ons', 4 => 'Tor', 5 => 'Fre', 6 => 'Lør', 7 => 'Søn' ) as $k => $l ) { echo '<label style="margin-right:10px"><input type="checkbox" name="wd[]" value="' . $k . '"' . ( $k <= 6 ? ' checked' : '' ) . '> ' . $l . '</label>'; }
-	echo '</p><p><button class="button button-primary" name="gen" value="1">Opret tider</button> <span class="description">Eksisterende tider springes over.</span></p></form>';
-	echo '<h2>Næste 30 dage</h2>';
-	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT s.*, b.status AS bst, b.name FROM ' . nb_t( 'slots' ) . ' s LEFT JOIN ' . nb_t( 'bookings' ) . ' b ON b.id=s.booking_id WHERE s.starts_utc BETWEEN %s AND %s ORDER BY s.starts_utc', nb_now(), gmdate( 'Y-m-d H:i:s', time() + 30 * DAY_IN_SECONDS ) ) );
-	$by = array(); foreach ( $rows as $r ) { $by[ nb_local( $r->starts_utc, 'Y-m-d' ) ][] = $r; }
-	foreach ( $by as $day => $list ) {
-		echo '<form method="post" style="margin:12px 0">'; wp_nonce_field( 'nb_slots' );
-		echo '<b>' . esc_html( nb_local( $list[0]->starts_utc, 'l d.m.Y' ) ) . '</b> <button class="button-link" name="delday" value="' . esc_attr( $day ) . '" onclick="return confirm(\'Slet alle ledige tider denne dag?\')">slet ledige</button><br>';
-		foreach ( $list as $r ) {
-			$lab = nb_local( $r->starts_utc, 'H:i' );
-			if ( $r->booking_id ) { echo '<span class="button disabled" title="' . esc_attr( nb_status_label( $r->bst ) ) . '" style="margin:2px">' . esc_html( $lab ) . ' ' . esc_html( $r->name ) . '</span>'; }
-			else { echo '<button class="button' . ( 'closed' === $r->status ? '' : ' button-primary' ) . '" name="toggle" value="' . (int) $r->id . '" style="margin:2px" title="' . ( 'closed' === $r->status ? 'Lukket - klik for at åbne' : 'Åben - klik for at lukke' ) . '">' . esc_html( $lab ) . ( 'closed' === $r->status ? ' (lukket)' : '' ) . '</button>'; }
-		}
-		echo '</form>';
-	}
-	if ( ! $by ) { echo '<p>Ingen tider de næste 30 dage.</p>'; }
-	echo '</div>';
-}
 
 function nb_admin_settings() {
 	if ( 'POST' === $_SERVER['REQUEST_METHOD'] && check_admin_referer( 'nb_settings' ) ) {

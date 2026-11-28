@@ -70,6 +70,8 @@ function nb_activate() {
 		decided_at DATETIME NULL,
 		decided_by BIGINT UNSIGNED NULL,
 		purge_after DATETIME NULL,
+		mm_at DATETIME NULL,
+		mm_del_at DATETIME NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY ref (ref),
 		KEY status (status),
