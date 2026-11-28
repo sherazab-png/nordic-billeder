@@ -6,6 +6,13 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+/* Sikkerhed: ingen kode-redigering i WordPress, ingen XML-RPC */
+if ( ! defined( 'DISALLOW_FILE_EDIT' ) ) { define( 'DISALLOW_FILE_EDIT', true ); }
+add_filter( 'xmlrpc_enabled', '__return_false' );
+add_filter( 'xmlrpc_methods', function () { return array(); } );
+add_filter( 'wp_headers', function ( $h ) { unset( $h['X-Pingback'] ); return $h; } );
+add_filter( 'pings_open', '__return_false' );
+
 /* Sidetitel og metabeskrivelse (gemt pr. side i _nordic_seo) */
 add_filter( 'pre_get_document_title', function ( $t ) {
 	if ( is_singular() ) { $s = get_post_meta( get_queried_object_id(), '_nordic_seo', true ); if ( ! empty( $s['title'] ) ) { return $s['title']; } }
