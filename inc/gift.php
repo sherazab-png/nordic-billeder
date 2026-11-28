@@ -157,6 +157,7 @@ function nb_gift_redeem( $b, $code ) {
 	nb_fix_slot( $nb );
 	nb_log( $nb->id, 'gift_redeem', '****' . $g->code_last4 );
 	nb_mail_paid( $nb );
+	nb_mail_clinic_new( $nb ); // Klinikken får altid en mail ved ny booking, også med gavekort.
 	return $nb;
 }
 /* Afbestilling uden refusion: gavekortet bliver aktivt igen. */

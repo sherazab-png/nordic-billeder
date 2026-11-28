@@ -222,7 +222,8 @@ function nb_mark_paid( $b, $session ) {
 		$pi_obj = $pi ? nb_stripe( 'GET', 'payment_intents/' . rawurlencode( $pi ), array( 'expand' => array( 'latest_charge' ) ) ) : null;
 		if ( is_array( $pi_obj ) && ! empty( $pi_obj['latest_charge']['receipt_url'] ) ) { $GLOBALS['wpdb']->update( nb_t( 'bookings' ), array( 'receipt_url' => substr( $pi_obj['latest_charge']['receipt_url'], 0, 500 ) ), array( 'id' => $nb->id ) ); $nb = nb_get( 'id', $nb->id ); }
 		nb_mail_paid( $nb );
-		if ( $nb->visit_at ) { nb_mail_clinic_new( $nb ); }
+		// Klinikken får altid en mail ved hver ny betalt booking. Svarene på de supplerende spørgsmål sendes bagefter i en særskilt mail.
+		nb_mail_clinic_new( $nb );
 	}
 	return $nb ?: nb_get( 'id', $b->id );
 }
