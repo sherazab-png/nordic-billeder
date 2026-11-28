@@ -459,6 +459,7 @@ function nordic_imp_run( $op, &$st ) {
 		if ( ! empty( $op['on'] ) ) { $r = activate_plugin( $op['file'] ); return is_wp_error( $r ) ? array( 'error' => $r->get_error_message() ) : array( 'summary' => 'aktiveret ' . $op['file'] ); }
 		deactivate_plugins( $op['file'] ); return array( 'summary' => 'deaktiveret ' . $op['file'] );
 	}
+	if ( 'delopt' === $fn ) { delete_option( $op['name'] ); return array( 'summary' => 'slettet ' . $op['name'] ); }
 	if ( 'setopt' === $fn ) { update_option( $op['name'], $op['value'] ); return array( 'summary' => 'sat ' . $op['name'] ); }
 	if ( 'droptext' === $fn ) {
 		// Fjern det nærmeste overliggende element af typen 'type' (fx e-accordion eller e-div-block), som indeholder et element med præcis teksten 'text'. Kun ét match pr. post accepteres.
