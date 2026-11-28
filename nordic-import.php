@@ -399,6 +399,12 @@ function nordic_imp_run( $op, &$st ) {
 	}
 	if ( 'elcache' === $fn ) { if ( class_exists( '\\Elementor\\Plugin' ) ) { \Elementor\Plugin::$instance->files_manager->clear_cache(); } do_action( 'litespeed_purge_all' ); return array( 'summary' => 'cache ryddet' ); }
 	if ( 'users' === $fn ) { $o = array(); foreach ( get_users( array( 'role__in' => array( 'administrator', 'editor' ) ) ) as $u ) { $o[] = $u->user_login . ' | ' . $u->user_email . ' | ' . implode( ',', $u->roles ); } return array( 'summary' => $o ); }
+	if ( 'pwreset' === $fn ) {
+		// Send WordPress' egen mail med link til ny adgangskode til brugerens registrerede e-mail. Linket returneres ikke.
+		$err = ''; add_action( 'wp_mail_failed', function ( $e ) use ( &$err ) { $err = $e->get_error_message(); } );
+		$r = retrieve_password( (string) $op['login'] );
+		return array( 'summary' => true === $r ? ( $err ? 'mail fejlede: ' . $err : 'mail sendt' ) : ( is_wp_error( $r ) ? 'fejl: ' . $r->get_error_message() : 'ukendt' ) );
+	}
 	if ( 'rawel' === $fn ) {
 		// Kun læsning: rå Elementor-data og udvalgte metadata for indlæg + tema og header/footer-plugins.
 		$o = array( 'theme' => get_stylesheet(), 'template' => get_template(), 'plugins' => get_option( 'active_plugins' ), 'hfe' => array( 'compat' => get_option( 'hfe_compatibility_option' ) ) );
