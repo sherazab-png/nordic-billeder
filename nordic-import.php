@@ -22,6 +22,23 @@ add_action( 'wp_head', function () {
 	if ( is_singular() ) { $s = get_post_meta( get_queried_object_id(), '_nordic_seo', true ); if ( ! empty( $s['meta'] ) ) { echo '<meta name="description" content="' . esc_attr( $s['meta'] ) . '">' . "\n"; } }
 }, 1 );
 
+/* Alt-tekster til billeder, der står med tom alt (option nordic_alt_map: filnavn => tekst) */
+add_action( 'template_redirect', function () {
+	$m = get_option( 'nordic_alt_map' ); if ( ! is_array( $m ) || ! $m || is_admin() || wp_doing_ajax() ) { return; }
+	ob_start( function ( $h ) use ( $m ) {
+		return preg_replace_callback( '/<img\b[^>]*>/i', function ( $x ) use ( $m ) {
+			$t = $x[0];
+			foreach ( $m as $f => $a ) {
+				if ( false === strpos( $t, $f ) ) { continue; }
+				if ( preg_match( '/\salt="[^"]+"/', $t ) ) { break; }
+				$t = preg_match( '/\salt=""/', $t ) ? preg_replace( '/\salt=""/', ' alt="' . esc_attr( $a ) . '"', $t, 1 ) : preg_replace( '/^<img\b/i', '<img alt="' . esc_attr( $a ) . '"', $t, 1 );
+				break;
+			}
+			return $t;
+		}, $h );
+	} );
+}, 0 );
+
 /* Dansk skiplink og mål for skiplinket */
 add_filter( 'gettext', function ( $tr, $text ) { return ( 'Skip to main content' === $text || 'Skip to content' === $text ) ? 'Spring til indhold' : $tr; }, 20, 2 );
 add_action( 'wp_footer', function () {
