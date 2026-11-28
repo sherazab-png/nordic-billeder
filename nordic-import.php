@@ -415,6 +415,15 @@ function nordic_imp_run( $op, &$st ) {
 		$o['hooks'] = $cb; $o['blog_public'] = get_option( 'blog_public' );
 		return array( 'summary' => $o );
 	}
+	if ( 'secaudit' === $fn ) {
+		// Kun læsning: sikkerhedsrelevante indstillinger og alle brugere med e-mail og rolle.
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$u = array(); foreach ( get_users( array( 'fields' => 'all' ) ) as $x ) { $ap = class_exists( 'WP_Application_Passwords' ) ? count( WP_Application_Passwords::get_user_application_passwords( $x->ID ) ) : 0; $u[] = $x->ID . ' | ' . $x->user_login . ' | ' . $x->user_email . ' | ' . implode( ',', $x->roles ) . ' | ' . substr( $x->user_registered, 0, 10 ) . ' | app-pw:' . $ap; }
+		$pl = array(); foreach ( get_plugins() as $f => $d ) { $pl[] = ( is_plugin_active( $f ) ? 'ON ' : 'off ' ) . $f . ' ' . $d['Version']; }
+		$th = array(); foreach ( wp_get_themes() as $k => $t ) { $th[] = ( get_stylesheet() === $k ? 'ON ' : 'off ' ) . $k . ' ' . $t->get( 'Version' ); }
+		$mu = array_keys( get_mu_plugins() );
+		return array( 'summary' => array( 'site' => home_url(), 'wp' => get_bloginfo( 'version' ), 'php' => PHP_VERSION, 'admin_email' => get_option( 'admin_email' ), 'new_admin_email' => get_option( 'new_admin_email' ), 'users_can_register' => get_option( 'users_can_register' ), 'default_role' => get_option( 'default_role' ), 'file_edit_off' => defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT, 'debug' => defined( 'WP_DEBUG' ) && WP_DEBUG, 'debug_display' => defined( 'WP_DEBUG_DISPLAY' ) ? WP_DEBUG_DISPLAY : null, 'xmlrpc' => apply_filters( 'xmlrpc_enabled', true ), 'auto_core' => defined( 'WP_AUTO_UPDATE_CORE' ) ? WP_AUTO_UPDATE_CORE : null, 'auto_plugins' => get_site_option( 'auto_update_plugins' ), 'users' => $u, 'plugins' => $pl, 'themes' => $th, 'mu' => $mu, 'blog_public' => get_option( 'blog_public' ), 'woo_email' => get_option( 'woocommerce_email_from_address' ), 'fluentmail_from' => ( get_option( 'fluentmail-settings' )['misc']['default_connection'] ?? null ) ) );
+	}
 	if ( 'rawel' === $fn ) {
 		// Kun læsning: rå Elementor-data og udvalgte metadata for indlæg + tema og header/footer-plugins.
 		$o = array( 'theme' => get_stylesheet(), 'template' => get_template(), 'plugins' => get_option( 'active_plugins' ), 'hfe' => array( 'compat' => get_option( 'hfe_compatibility_option' ) ) );
