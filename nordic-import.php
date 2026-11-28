@@ -404,6 +404,21 @@ function nordic_imp_run( $op, &$st ) {
 		if ( empty( $op['dry'] ) ) { update_option( 'nordic_free_hf', $opt, false ); }
 		return array( 'summary' => $out );
 	}
+	if ( 'psscan' === $fn ) {
+		global $wpdb; $o = array();
+		$ids = $wpdb->get_col( "SELECT p.ID FROM $wpdb->posts p JOIN $wpdb->postmeta m ON m.post_id=p.ID AND m.meta_key='_elementor_data' WHERE p.post_status='publish'" );
+		foreach ( $ids as $pid ) { $ps = get_post_meta( $pid, '_elementor_page_settings', true ); $ps = is_array( $ps ) ? $ps : array();
+			$o[ $pid ] = array( 't' => get_post_type( $pid ) . ':' . get_the_title( $pid ), 'hide' => $ps['hide_title'] ?? '', 'css' => strlen( (string) ( $ps['custom_css'] ?? '' ) ), 'tpl' => get_post_meta( $pid, '_wp_page_template', true ) ); }
+		return array( 'summary' => $o );
+	}
+	if ( 'psset' === $fn ) {
+		$o = array();
+		foreach ( (array) $op['posts'] as $pid ) { $pid = (int) $pid; $ps = get_post_meta( $pid, '_elementor_page_settings', true ); $ps = is_array( $ps ) ? $ps : array();
+			foreach ( (array) $op['set'] as $k => $v ) { $ps[ $k ] = $v; }
+			update_post_meta( $pid, '_elementor_page_settings', wp_slash( $ps ) ); delete_post_meta( $pid, '_elementor_css' ); $o[ $pid ] = 'ok'; }
+		do_action( 'litespeed_purge_all' );
+		return array( 'summary' => $o );
+	}
 	if ( 'elcache' === $fn ) { if ( class_exists( '\\Elementor\\Plugin' ) ) { \Elementor\Plugin::$instance->files_manager->clear_cache(); } do_action( 'litespeed_purge_all' ); return array( 'summary' => 'cache ryddet' ); }
 	if ( 'users' === $fn ) { $o = array(); foreach ( get_users( array( 'role__in' => array( 'administrator', 'editor' ) ) ) as $u ) { $o[] = $u->user_login . ' | ' . $u->user_email . ' | ' . implode( ',', $u->roles ); } return array( 'summary' => $o ); }
 	if ( 'pwreset' === $fn ) {
