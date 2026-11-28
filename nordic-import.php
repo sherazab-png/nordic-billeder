@@ -405,6 +405,16 @@ function nordic_imp_run( $op, &$st ) {
 		$r = retrieve_password( (string) $op['login'] );
 		return array( 'summary' => true === $r ? ( $err ? 'mail fejlede: ' . $err : 'mail sendt' ) : ( is_wp_error( $r ) ? 'fejl: ' . $r->get_error_message() : 'ukendt' ) );
 	}
+	if ( 'devdiag' === $fn ) {
+		// Kun læsning: hvad kræver login på forsiden, og hvordan sendes mail (uden hemmeligheder).
+		global $wpdb; $o = array();
+		$o['mu'] = array_keys( get_mu_plugins() ); $o['plugins'] = get_option( 'active_plugins' );
+		$fs = get_option( 'fluentmail-settings' ); $o['fluent'] = is_array( $fs ) ? array( 'default' => $fs['misc']['default_connection'] ?? '', 'conns' => array_map( function ( $c ) { return ( $c['provider_settings']['provider'] ?? '' ) . ' ' . ( $c['provider_settings']['sender_email'] ?? '' ); }, (array) ( $fs['connections'] ?? array() ) ) ) : null;
+		$t = $wpdb->prefix . 'fsmpt_email_logs'; if ( $wpdb->get_var( "SHOW TABLES LIKE '$t'" ) ) { $o['maillog'] = $wpdb->get_results( "SELECT created_at, status, subject, response FROM $t ORDER BY id DESC LIMIT 3", ARRAY_A ); }
+		$cb = array(); foreach ( array( 'template_redirect', 'init', 'wp' ) as $h ) { global $wp_filter; if ( isset( $wp_filter[ $h ] ) ) { foreach ( $wp_filter[ $h ]->callbacks as $pr => $fns ) { foreach ( $fns as $k => $f ) { $fn2 = $f['function']; $cb[] = $h . ' ' . $pr . ' ' . ( is_string( $fn2 ) ? $fn2 : ( is_array( $fn2 ) ? ( is_object( $fn2[0] ) ? get_class( $fn2[0] ) : $fn2[0] ) . '::' . $fn2[1] : 'closure' ) ); } } } }
+		$o['hooks'] = $cb; $o['blog_public'] = get_option( 'blog_public' );
+		return array( 'summary' => $o );
+	}
 	if ( 'rawel' === $fn ) {
 		// Kun læsning: rå Elementor-data og udvalgte metadata for indlæg + tema og header/footer-plugins.
 		$o = array( 'theme' => get_stylesheet(), 'template' => get_template(), 'plugins' => get_option( 'active_plugins' ), 'hfe' => array( 'compat' => get_option( 'hfe_compatibility_option' ) ) );
