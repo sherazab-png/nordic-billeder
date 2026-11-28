@@ -89,7 +89,11 @@ function nb_open_range( $day, $t1, $t2, $step ) {
 	$a = new DateTime( $day . ' ' . $t1, nb_tz() ); $e = new DateTime( $day . ' ' . $t2, nb_tz() );
 	for ( ; $a < $e; $a->modify( '+' . $step . ' minutes' ) ) {
 		$u = clone $a; $u->setTimezone( new DateTimeZone( 'UTC' ) );
-		$ins = (int) $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . nb_t( 'slots' ) . " (starts_utc, dur_min, status) VALUES (%s, %d, 'open')", $u->format( 'Y-m-d H:i:s' ), $step ) );
+		// Spring over, hvis tiden overlapper en anden tid (fx 10:10, når 10:00-10:20 findes), så der ikke kan dobbeltbookes.
+		$st = $u->format( 'Y-m-d H:i:s' );
+		$clash = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . nb_t( 'slots' ) . ' WHERE starts_utc <> %s AND starts_utc < DATE_ADD(%s, INTERVAL %d MINUTE) AND DATE_ADD(starts_utc, INTERVAL dur_min MINUTE) > %s', $st, $st, $step, $st ) );
+		if ( $clash ) { continue; }
+		$ins = (int) $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . nb_t( 'slots' ) . " (starts_utc, dur_min, status) VALUES (%s, %d, 'open')", $st, $step ) );
 		if ( ! $ins ) { $ins = (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'slots' ) . " SET status='open' WHERE starts_utc=%s AND status='closed' AND booking_id IS NULL", $u->format( 'Y-m-d H:i:s' ) ) ); }
 		$n += $ins;
 	}
