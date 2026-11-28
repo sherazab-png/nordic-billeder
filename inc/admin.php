@@ -181,7 +181,7 @@ function nb_admin_slots() {
 	echo '<div class="wrap"><h1>Tider</h1>' . ( $msg ? '<div class="notice notice-info"><p>' . esc_html( $msg ) . '</p></div>' : '' );
 	echo '<h2>Opret tider</h2><form method="post">'; wp_nonce_field( 'nb_slots' );
 	echo '<p>Fra <input type="date" name="from" required> til <input type="date" name="to" required> &nbsp; kl. <input type="time" name="t1" value="08:30" required> - <input type="time" name="t2" value="15:00" required> &nbsp; hvert <input type="number" name="step" value="20" min="10" style="width:60px"> min.</p><p>';
-	foreach ( array( 1 => 'Man', 2 => 'Tir', 3 => 'Ons', 4 => 'Tor', 5 => 'Fre', 6 => 'Lør', 7 => 'Søn' ) as $k => $l ) { echo '<label style="margin-right:10px"><input type="checkbox" name="wd[]" value="' . $k . '"' . ( $k <= 5 ? ' checked' : '' ) . '> ' . $l . '</label>'; }
+	foreach ( array( 1 => 'Man', 2 => 'Tir', 3 => 'Ons', 4 => 'Tor', 5 => 'Fre', 6 => 'Lør', 7 => 'Søn' ) as $k => $l ) { echo '<label style="margin-right:10px"><input type="checkbox" name="wd[]" value="' . $k . '"' . ( $k <= 6 ? ' checked' : '' ) . '> ' . $l . '</label>'; }
 	echo '</p><p><button class="button button-primary" name="gen" value="1">Opret tider</button> <span class="description">Eksisterende tider springes over.</span></p></form>';
 	echo '<h2>Næste 30 dage</h2>';
 	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT s.*, b.status AS bst, b.name FROM ' . nb_t( 'slots' ) . ' s LEFT JOIN ' . nb_t( 'bookings' ) . ' b ON b.id=s.booking_id WHERE s.starts_utc BETWEEN %s AND %s ORDER BY s.starts_utc', nb_now(), gmdate( 'Y-m-d H:i:s', time() + 30 * DAY_IN_SECONDS ) ) );
