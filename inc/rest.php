@@ -176,6 +176,7 @@ function nb_rest_mock_act( WP_REST_Request $r ) {
 
 /* Testværktøj (kun testtilstand og kun med testmiljøets adgangskode-cookie). */
 function nb_mock_tool_ok() {
+	if ( nb_mock() && current_user_can( 'manage_options' ) ) { return true; } // Administrator i testmiljøet.
 	return nb_mock() && defined( 'NORDIC_DEV_PASS' ) && NORDIC_DEV_PASS && isset( $_COOKIE['nordic_dev'] ) && hash_equals( hash_hmac( 'sha256', 'ok', NORDIC_DEV_PASS ), (string) $_COOKIE['nordic_dev'] );
 }
 function nb_rest_mock_tool( WP_REST_Request $r ) {
