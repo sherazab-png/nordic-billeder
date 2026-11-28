@@ -29,7 +29,7 @@ add_action( 'admin_post_nb_act', function () {
 	check_admin_referer( 'nb_act_' . $id );
 	$b = nb_get( 'id', $id ); if ( ! $b ) { wp_die( 'Ukendt booking' ); }
 	$act = sanitize_key( $_POST['act'] ?? '' );
-	if ( in_array( $act, array( 'approve', 'reject' ), true ) && ! current_user_can( 'nb_view_health' ) ) { wp_die( 'Kun lægen kan godkende eller afvise.' ); }
+	if ( in_array( $act, array( 'approve', 'reject' ), true ) && ! current_user_can( 'nb_decide' ) ) { wp_die( 'Kun lægen kan godkende eller afvise.' ); }
 	$amt = isset( $_POST['amount'] ) && '' !== $_POST['amount'] ? (int) round( (float) str_replace( ',', '.', (string) $_POST['amount'] ) * 100 ) : null;
 	$msg = nb_do_action( $b, $act, $amt );
 	wp_safe_redirect( add_query_arg( array( 'page' => 'nb-bookings', 'b' => $id, 'msg' => rawurlencode( $msg ) ), admin_url( 'admin.php' ) ) ); exit;
@@ -132,7 +132,8 @@ function nb_admin_detail( $id ) {
 	echo '</td></tr></table>';
 	nb_mm_box( $b );
 	echo '<h2>Handlinger</h2>';
-	if ( 'paid' === $b->status && current_user_can( 'nb_view_health' ) ) {
+	if ( 'paid' === $b->status && ! current_user_can( 'nb_decide' ) ) { echo '<p><i>Afventer lægens godkendelse.</i></p>'; }
+	if ( 'paid' === $b->status && current_user_can( 'nb_decide' ) ) {
 		if ( $b->visit_at ) { nb_btn( $b, 'approve', 'Godkend scanningen', 'button button-primary' ); } else { echo '<p><i>Godkend bliver tilgængelig, når patienten har besvaret de supplerende spørgsmål.</i></p>'; }
 		nb_btn( $b, 'reject', 'Afvis og refunder hele beløbet', 'button', '', 'Afvis og refunder hele beløbet? Patienten får besked.' );
 	}

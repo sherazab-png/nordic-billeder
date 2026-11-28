@@ -1,12 +1,15 @@
 <?php
 /* Tider som månedskalender (åbn enkeltdage og tidsrum, kopiér uge) og overførsel til MultiMed.
    Bookingen er stedet, hvor åbningstider styres. MultiMed holdes ajour manuelt ud fra listen "MultiMed":
-   nye bookinger skal oprettes i MultiMed, afbestilte/afviste skal fjernes. Sekretærrollen kan alt dette,
-   men kan ikke se CPR og helbredssvar og kan ikke godkende eller afvise. */
+   nye bookinger skal oprettes i MultiMed, afbestilte/afviste skal fjernes. Sekretærrollen kan alt dette
+   og se CPR og helbredssvar, men kan ikke godkende eller afvise. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 add_action( 'nb_install_tables', function () {
-	add_role( 'nb_sekretaer', 'Sekretær (booking)', array( 'read' => true, 'nb_manage' => true ) );
+	// Sekretæren kan se alt (også CPR og helbredssvar), men kun lægen/administrator kan godkende eller afvise (nb_decide).
+	add_role( 'nb_sekretaer', 'Sekretær (booking)', array( 'read' => true, 'nb_manage' => true, 'nb_view_health' => true ) );
+	if ( $r = get_role( 'nb_sekretaer' ) ) { $r->add_cap( 'nb_view_health' ); }
+	foreach ( array( 'nb_laege', 'administrator' ) as $rn ) { if ( $r = get_role( $rn ) ) { $r->add_cap( 'nb_decide' ); } }
 } );
 
 /* Status, der betyder, at tiden er i brug og skal stå i MultiMed. */
@@ -54,7 +57,8 @@ function nb_mm_box( $b ) {
 	$s = nb_mm_state( $b );
 	echo '<h2>MultiMed</h2><p>Status: <b>' . esc_html( nb_mm_label( $s ) ) . '</b>' . ( $b->mm_at ? ' (oprettet ' . esc_html( nb_local( $b->mm_at, 'd.m.Y H:i' ) ) . ( $b->mm_del_at ? ', fjernet ' . esc_html( nb_local( $b->mm_del_at, 'd.m.Y H:i' ) ) : '' ) . ')' : '' ) . '</p>';
 	if ( 'add' === $s || 'ok' === $s ) {
-		$txt = nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - DEXA Basis (online booking ' . $b->ref . ")\n" . $b->name . ', tlf. ' . $b->phone . ', ' . $b->email;
+		$cpr = ''; if ( current_user_can( 'nb_view_health' ) ) { $c = nb_decrypt( $b->cpr ); $cpr = isset( $c['cpr'] ) ? ', CPR ' . $c['cpr'] : ''; }
+		$txt = nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - DEXA Basis (online booking ' . $b->ref . ")\n" . $b->name . $cpr . ', tlf. ' . $b->phone . ', ' . $b->email;
 		echo '<textarea readonly rows="2" class="large-text code" onclick="this.select()" style="max-width:780px">' . esc_textarea( $txt ) . '</textarea>';
 		if ( ! current_user_can( 'nb_view_health' ) ) { echo '<p class="description">CPR-nummeret kan kun ses af lægen.</p>'; }
 	}
