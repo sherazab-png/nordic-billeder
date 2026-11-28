@@ -20,7 +20,9 @@ function nb_settings() {
 		'page_url'     => '',
 		'gift_page_url' => '',
 	);
-	return wp_parse_args( (array) get_option( 'nb_settings', array() ), $d );
+	$s = wp_parse_args( (array) get_option( 'nb_settings', array() ), $d );
+	$s['price_ore'] = $d['price_ore']; // Prisen styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
+	return $s;
 }
 
 function nb_t( $name ) { global $wpdb; return $wpdb->prefix . 'nb_' . $name; }
