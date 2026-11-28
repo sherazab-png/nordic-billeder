@@ -57,8 +57,8 @@ add_action( 'wp_head', function () {
 		. '@media(max-width:1024px){.nd-ct1{--nd-c:1}.nd-ct2{--nd-c:2}.nd-ct3{--nd-c:3}.nd-ct4{--nd-c:4}}'
 		. '@media(max-width:767px){.nd-cm1{--nd-c:1}.nd-cm2{--nd-c:2}.nd-cm3{--nd-c:3}}'
 		/* Udtalelser (erstatter Pros karrusel): 3 / 2 / 1 kolonner. */
-		. '.nd-tgrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.nd-tgrid>.e-con{width:auto!important;max-width:none!important}'
-		. '@media(max-width:1024px){.nd-tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:767px){.nd-tgrid{grid-template-columns:1fr}}';
+		. '.nd-tgrid{display:flex!important;flex-flow:row wrap!important;justify-content:center;gap:20px}.nd-tgrid>.e-con{flex:0 1 calc((100% - 40px)/3)!important;width:auto!important;max-width:none!important}'
+		. '@media(max-width:1024px){.nd-tgrid>.e-con{flex-basis:calc((100% - 20px)/2)!important}}@media(max-width:767px){.nd-tgrid>.e-con{flex-basis:100%!important}}';
 	$pp = (array) get_option( 'nordic_free_css', array() );
 	$extra = (string) ( $pp['global'] ?? '' );
 	if ( is_singular() ) { $extra .= (string) ( $pp[ get_queried_object_id() ] ?? '' ); }
