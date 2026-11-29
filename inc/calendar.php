@@ -100,15 +100,24 @@ function nb_open_range( $day, $t1, $t2, $step ) {
 	return $n;
 }
 
+/* Kalenderens døgn: enkelttider kan åbnes fra 08:00 til og med 17:30. Interval vælges på siden (10, 15, 20 eller 30 min). */
+define( 'NB_DAY_FIRST', '08:00' ); define( 'NB_DAY_LAST', '17:30' );
+function nb_iv() { $v = (int) ( $_REQUEST['iv'] ?? get_user_meta( get_current_user_id(), 'nb_iv', true ) ); return in_array( $v, array( 10, 15, 20, 30 ), true ) ? $v : 15; }
+
 function nb_admin_slots() {
 	global $wpdb; $msg = ''; $T = nb_t( 'slots' );
 	$day = isset( $_REQUEST['day'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $_REQUEST['day'] ) ? $_REQUEST['day'] : '';
 	$m = isset( $_GET['m'] ) && preg_match( '/^\d{4}-\d{2}$/', $_GET['m'] ) ? $_GET['m'] : ( $day ? substr( $day, 0, 7 ) : wp_date( 'Y-m', null, nb_tz() ) );
 	$valid_t = function ( $x ) { return preg_match( '/^\d{2}:\d{2}$/', (string) $x ); };
 	if ( 'POST' === $_SERVER['REQUEST_METHOD'] && check_admin_referer( 'nb_slots' ) ) {
-		$step = max( 10, min( 120, (int) ( $_POST['step'] ?? 20 ) ) );
+		$step = max( 10, min( 120, (int) ( $_POST['step'] ?? nb_iv() ) ) );
 		if ( isset( $_POST['open'] ) && $day && $valid_t( $_POST['t1'] ) && $valid_t( $_POST['t2'] ) ) {
 			$n = nb_open_range( $day, $_POST['t1'], $_POST['t2'], $step ); nb_log( null, 'slots_add', $n . ' tider ' . $day . ' ' . $_POST['t1'] . '-' . $_POST['t2'] ); $msg = $n . ' tider åbnet.';
+		}
+		if ( isset( $_POST['single'] ) && $day && $valid_t( $_POST['single'] ) ) {
+			$iv = nb_iv(); $e = ( new DateTime( $day . ' ' . $_POST['single'], nb_tz() ) )->modify( '+' . $iv . ' minutes' )->format( 'H:i' );
+			$n = nb_open_range( $day, $_POST['single'], $e, $iv ); nb_log( null, 'slots_add', $n . ' tid ' . $day . ' ' . $_POST['single'] );
+			$msg = $n ? 'Tiden kl. ' . $_POST['single'] . ' er åbnet.' : 'Tiden kl. ' . $_POST['single'] . ' kunne ikke åbnes, fordi den overlapper en anden tid.';
 		}
 		if ( isset( $_POST['toggle'] ) ) { $wpdb->query( $wpdb->prepare( "UPDATE $T SET status=IF(status='open','closed','open') WHERE id=%d AND booking_id IS NULL", (int) $_POST['toggle'] ) ); $msg = 'Tid ændret.'; }
 		if ( isset( $_POST['closeday'] ) && $day ) { list( $a, $e ) = nb_day_bounds( $day ); $n = $wpdb->query( $wpdb->prepare( "UPDATE $T SET status='closed' WHERE booking_id IS NULL AND status='open' AND starts_utc >= %s AND starts_utc < %s", $a, $e ) ); nb_log( null, 'slots_close', $day . ': ' . (int) $n ); $msg = (int) $n . ' ledige tider lukket.'; }
@@ -127,6 +136,7 @@ function nb_admin_slots() {
 			nb_log( null, 'slots_copy', 'uge ' . $mon->format( 'd.m.Y' ) . ' x' . $w . ': ' . $n ); $msg = $n . ' tider kopieret til de næste ' . $w . ' uger.';
 		}
 	}
+	if ( isset( $_REQUEST['iv'] ) ) { update_user_meta( get_current_user_id(), 'nb_iv', nb_iv() ); }
 	$base = admin_url( 'admin.php?page=nb-slots' );
 	echo '<div class="wrap"><h1>Tider</h1>' . ( $msg ? '<div class="notice notice-info"><p>' . esc_html( $msg ) . '</p></div>' : '' );
 	echo '<p class="description">Klik på en dag for at åbne tider. Kun åbne tider kan bookes online. Husk også MultiMed.</p>';
@@ -157,19 +167,36 @@ function nb_admin_slots() {
 		echo '<h2 style="margin-top:24px">' . esc_html( ucfirst( $wd[ (int) $dd->format( 'N' ) ] ) . ' ' . $dd->format( 'j' ) . '. ' . $mn[ (int) $dd->format( 'n' ) ] . ' ' . $dd->format( 'Y' ) ) . '</h2>';
 		$act = esc_url( $base . '&day=' . $day );
 		echo '<form method="post" action="' . $act . '" style="margin-bottom:10px">'; wp_nonce_field( 'nb_slots' );
-		echo '<b>Åbn tidsrum:</b> kl. <input type="time" name="t1" value="09:00" required> - <input type="time" name="t2" value="17:00" required> hvert <input type="number" name="step" value="20" min="10" max="120" style="width:60px"> min. <button class="button button-primary" name="open" value="1">Åbn</button> <span class="description">Sidste tid starter før sluttidspunktet. Flere tidsrum samme dag: åbn dem ét ad gangen.</span></form>';
+		echo '<b>Åbn mange tider på én gang:</b> kl. <input type="time" name="t1" value="' . NB_DAY_FIRST . '" min="06:00" max="20:00" required> - <input type="time" name="t2" value="' . NB_DAY_LAST . '" min="06:00" max="21:00" required> hvert <input type="number" name="step" value="' . nb_iv() . '" min="10" max="120" style="width:60px"> min. <button class="button button-primary" name="open" value="1">Åbn</button> <span class="description">Sidste tid starter før sluttidspunktet. Enkelttider åbnes nedenfor.</span></form>';
 		list( $a, $e ) = nb_day_bounds( $day );
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT s.*, b.status AS bst, b.name FROM $T s LEFT JOIN " . nb_t( 'bookings' ) . ' b ON b.id=s.booking_id WHERE s.starts_utc >= %s AND s.starts_utc < %s ORDER BY s.starts_utc', $a, $e ) );
-		echo '<form method="post" action="' . $act . '">'; wp_nonce_field( 'nb_slots' );
-		if ( $rows ) {
-			echo '<p>Klik på en tid for at lukke eller åbne den.</p><p>';
-			foreach ( $rows as $r ) {
-				$lab = nb_local( $r->starts_utc, 'H:i' );
-				if ( $r->booking_id ) { echo '<span class="button disabled" title="' . esc_attr( nb_status_label( $r->bst ) ) . '" style="margin:2px">' . esc_html( $lab . ' ' . $r->name ) . '</span>'; }
-				else { echo '<button class="button' . ( 'closed' === $r->status ? '' : ' button-primary' ) . '" name="toggle" value="' . (int) $r->id . '" style="margin:2px">' . esc_html( $lab ) . ( 'closed' === $r->status ? ' (lukket)' : '' ) . '</button>'; }
+		// Enkelttider: hele døgnet fra 08:00 til 17:30 i det valgte interval. Klik åbner eller lukker én tid.
+		$iv = nb_iv(); $by = array(); foreach ( $rows as $r ) { $by[ nb_local( $r->starts_utc, 'H:i' ) ] = $r; }
+		echo '<h3 style="margin-bottom:4px">Enkelttider kl. ' . NB_DAY_FIRST . ' - ' . NB_DAY_LAST . '</h3><p class="description" style="margin-top:0">Grå = ikke åben. Grøn = åben for online booking. Blå = booket. Klik på en tid for at åbne eller lukke den. Interval: ';
+		foreach ( array( 10, 15, 20, 30 ) as $o ) { echo $o === $iv ? '<b>' . $o . ' min</b> ' : '<a href="' . esc_url( $base . '&day=' . $day . '&iv=' . $o ) . '">' . $o . ' min</a> '; }
+		echo '</p><style>.nbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;max-width:980px;margin:8px 0}.nbg button,.nbg span{font:inherit;padding:8px 4px;border-radius:6px;border:1px solid #c3c4c7;background:#f6f7f7;color:#50575e;cursor:pointer;text-align:center;line-height:1.25}.nbg .op{background:#d1f0d8;border-color:#4ab866;color:#0a4b1e;font-weight:600}.nbg .bk{background:#dbe9f9;border-color:#2271b1;color:#0a2a4a;cursor:default}.nbg .cv{opacity:.35;cursor:default}.nbg small{display:block;font-size:11px;font-weight:400}.nbg button:hover{outline:2px solid #2271b1}</style>';
+		echo '<form method="post" action="' . $act . '"><input type="hidden" name="iv" value="' . $iv . '">'; wp_nonce_field( 'nb_slots' ); echo '<div class="nbg">';
+		$t = new DateTime( $day . ' ' . NB_DAY_FIRST, nb_tz() ); $last = new DateTime( $day . ' ' . NB_DAY_LAST, nb_tz() ); $shown = array();
+		for ( ; $t <= $last; $t->modify( '+' . $iv . ' minutes' ) ) {
+			$h = $t->format( 'H:i' );
+			if ( isset( $by[ $h ] ) ) {
+				$r = $by[ $h ]; $shown[ $h ] = 1;
+				if ( $r->booking_id ) { echo '<span class="bk" title="' . esc_attr( nb_status_label( $r->bst ) ) . '">' . esc_html( $h ) . '<small>' . esc_html( wp_trim_words( (string) $r->name, 2, '' ) ) . '</small></span>'; }
+				else { echo '<button class="' . ( 'open' === $r->status ? 'op' : '' ) . '" name="toggle" value="' . (int) $r->id . '" title="' . ( 'open' === $r->status ? 'Åben - klik for at lukke' : 'Lukket - klik for at åbne' ) . '">' . esc_html( $h ) . '<small>' . ( 'open' === $r->status ? 'åben' : 'lukket' ) . '</small></button>'; }
+				continue;
 			}
-			echo '</p><p><button class="button" name="closeday" value="1" onclick="return confirm(\'Luk alle ledige tider denne dag?\')">Luk alle ledige</button> <button class="button-link" name="delday" value="1" onclick="return confirm(\'Slet alle ledige tider denne dag?\')">Slet ledige</button></p>';
-		} else { echo '<p>Ingen tider denne dag.</p>'; }
+			$cov = ''; foreach ( $rows as $r ) { $s0 = nb_local( $r->starts_utc, 'H:i' ); $e0 = ( new DateTime( $day . ' ' . $s0, nb_tz() ) )->modify( '+' . (int) $r->dur_min . ' minutes' ); if ( $s0 < $h && $e0 > $t ) { $cov = $s0; break; } }
+			if ( $cov ) { echo '<span class="cv" title="Indgår i tiden kl. ' . esc_attr( $cov ) . '">' . esc_html( $h ) . '<small>-</small></span>'; continue; }
+			echo '<button name="single" value="' . esc_attr( $h ) . '" title="Klik for at åbne">' . esc_html( $h ) . '<small>åbn</small></button>';
+		}
+		echo '</div>';
+		$other = array_filter( $rows, function ( $r ) use ( $shown ) { return ! isset( $shown[ nb_local( $r->starts_utc, 'H:i' ) ] ); } );
+		if ( $other ) {
+			echo '<p><b>Andre tider denne dag</b> (uden for intervallet):</p><p>';
+			foreach ( $other as $r ) { $lab = nb_local( $r->starts_utc, 'H:i' ); if ( $r->booking_id ) { echo '<span class="button disabled" style="margin:2px">' . esc_html( $lab . ' ' . $r->name ) . '</span>'; } else { echo '<button class="button' . ( 'closed' === $r->status ? '' : ' button-primary' ) . '" name="toggle" value="' . (int) $r->id . '" style="margin:2px">' . esc_html( $lab ) . ( 'closed' === $r->status ? ' (lukket)' : '' ) . '</button>'; } }
+			echo '</p>';
+		}
+		if ( $rows ) { echo '<p><button class="button" name="closeday" value="1" onclick="return confirm(\'Luk alle ledige tider denne dag?\')">Luk alle ledige</button> <button class="button-link" name="delday" value="1" onclick="return confirm(\'Slet alle ledige tider denne dag?\')">Slet ledige</button></p>'; }
 		echo '</form><form method="post" action="' . $act . '">'; wp_nonce_field( 'nb_slots' );
 		echo '<p><b>Kopiér ugen</b> (mandag-søndag med denne dag) til de næste <input type="number" name="weeks" value="4" min="1" max="12" style="width:55px"> uger <button class="button" name="copyweek" value="1">Kopiér</button> <span class="description">Eksisterende tider beholdes.</span></p></form>';
 	}

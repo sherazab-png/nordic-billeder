@@ -153,7 +153,7 @@ function nb_rest_mock_page( WP_REST_Request $r ) {
 	echo '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Testbetaling</title><body style="font:16px system-ui;max-width:520px;margin:40px auto;padding:0 16px">';
 	echo '<p style="background:#B42318;color:#fff;padding:8px;border-radius:6px">TESTTILSTAND - ingen rigtig betaling. Erstattes af ' . esc_html( nb_pay_name() ) . 's betalingsside, når testnøgler er indsat.</p>';
 	if ( ! $cs ) { echo '<p>Ukendt session.</p>'; exit; }
-	echo '<h1>Betal ' . esc_html( number_format( $cs['amount_total'] / 100, 2, ',', '.' ) ) . ' kr.</h1><p>Status: ' . esc_html( $cs['status'] ) . '</p>';
+	echo '<h1>Betal ' . esc_html( number_format( $cs['amount_total'] / 100, 2, ',', '.' ) ) . ' kr.' . ( 'mobilepay' === ( $cs['nb_method'] ?? '' ) ? ' med MobilePay' : ( 'sumup' === ( $cs['nb_method'] ?? '' ) ? ' med kort (SumUp)' : '' ) ) . '</h1><p>Status: ' . esc_html( $cs['status'] ) . '</p>';
 	foreach ( array( 'pay' => 'Betal (gennemført)', 'pay_dup' => 'Betal og send webhook to gange', 'pay_nohook' => 'Betal, men webhook går tabt', 'cancel' => 'Fortryd og gå tilbage' ) as $k => $l ) {
 		echo '<form method=post action="' . $act . '" style="margin:8px 0"><input type=hidden name=cs value="' . esc_attr( $id ) . '"><input type=hidden name=act value="' . esc_attr( $k ) . '"><button style="font:inherit;padding:10px 14px;width:100%">' . esc_html( $l ) . '</button></form>';
 	}

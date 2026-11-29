@@ -145,8 +145,8 @@ function nb_mock_api( $method, $path, $p ) {
 	$m = nb_mock_store();
 	if ( 'POST' === $method && 'checkout/sessions' === $path ) {
 		foreach ( $m['cs'] as $cs ) { if ( ( $cs['client_reference_id'] ?? '' ) === $p['client_reference_id'] ) { return $cs; } } // Idempotens.
-		$id = 'cs_test_mock_' . wp_generate_password( 16, false );
-		$cs = array( 'id' => $id, 'object' => 'checkout.session', 'status' => 'open', 'payment_status' => 'unpaid', 'client_reference_id' => $p['client_reference_id'], 'metadata' => $p['metadata'], 'amount_total' => $p['line_items'][0]['price_data']['unit_amount'], 'expires_at' => $p['expires_at'], 'success_url' => $p['success_url'], 'cancel_url' => $p['cancel_url'], 'payment_intent' => null,
+		$mm = $GLOBALS['nb_pay_method'] ?? ''; $id = ( 'mobilepay' === $mm ? 'mp_cs_mock_' : 'cs_test_mock_' ) . wp_generate_password( 16, false );
+		$cs = array( 'id' => $id, 'object' => 'checkout.session', 'status' => 'open', 'payment_status' => 'unpaid', 'client_reference_id' => $p['client_reference_id'], 'metadata' => $p['metadata'], 'amount_total' => $p['line_items'][0]['price_data']['unit_amount'], 'expires_at' => $p['expires_at'], 'success_url' => $p['success_url'], 'cancel_url' => $p['cancel_url'], 'payment_intent' => null, 'nb_method' => $mm,
 			'url' => add_query_arg( 'cs', $id, rest_url( 'nordic-booking/v1/mock/checkout' ) ) );
 		$m['cs'][ $id ] = $cs; nb_mock_store( $m ); return $cs;
 	}
@@ -188,7 +188,7 @@ function nb_mock_pay( $cs_id ) {
 	$m = nb_mock_store();
 	if ( empty( $m['cs'][ $cs_id ] ) || 'open' !== $m['cs'][ $cs_id ]['status'] ) { return false; }
 	if ( $m['cs'][ $cs_id ]['expires_at'] < time() ) { $m['cs'][ $cs_id ]['status'] = 'expired'; nb_mock_store( $m ); return false; }
-	$pi = 'pi_mock_' . wp_generate_password( 16, false );
+	$pi = ( 'mobilepay' === ( $m['cs'][ $cs_id ]['nb_method'] ?? '' ) ? 'mp_pi_mock_' : 'pi_mock_' ) . wp_generate_password( 16, false );
 	$m['pi'][ $pi ] = array( 'id' => $pi, 'amount' => $m['cs'][ $cs_id ]['amount_total'], 'refunded' => 0 );
 	$m['cs'][ $cs_id ]['status'] = 'complete'; $m['cs'][ $cs_id ]['payment_status'] = 'paid'; $m['cs'][ $cs_id ]['payment_intent'] = $pi;
 	nb_mock_store( $m );
