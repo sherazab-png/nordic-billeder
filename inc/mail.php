@@ -2,9 +2,9 @@
 /* E-mails. Ingen helbredsoplysninger i e-mails til patienten. Kun klinikmailen indeholder alle oplysninger. Fejl logges og vises i admin, og kan sendes igen. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-function nb_send( $b, $kind, $to, $subject, $body ) {
+function nb_send( $b, $kind, $to, $subject, $body, $html = false ) {
 	global $wpdb;
-	$ok = wp_mail( $to, $subject, $body, array( 'Content-Type: text/plain; charset=UTF-8' ) );
+	$ok = wp_mail( $to, $subject, $body, array( 'Content-Type: text/' . ( $html ? 'html' : 'plain' ) . '; charset=UTF-8' ) );
 	if ( $b ) {
 		$wpdb->update( nb_t( 'bookings' ), array( 'mail_state' => $ok ? 'ok:' . $kind : 'fejl:' . $kind ), array( 'id' => $b->id ) );
 		nb_log( $b->id, $ok ? 'mail_ok' : 'mail_fejl', $kind );
@@ -99,16 +99,28 @@ function nb_mail_approved( $b ) {
 /* Bekræftelse til patienten, så snart de supplerende spørgsmål er besvaret (lægens gennemgang sker internt bagefter). */
 function nb_mail_confirmed( $b ) {
 	$s = nb_settings();
-	// Tekst godkendt af ejeren 29.11.2026.
-	$body = "Hej " . $b->name . "\n\nTak for dine svar. Din tid er bekræftet:\n\n" . nb_human( $b->starts_utc ) . "\nNordic DEXA Scan, Laurits Olsens Vej 1, 1. sal, 2650 Hvidovre"
-		. "\n\nForberedelse\nMød gerne op i behageligt, løstsiddende tøj uden metaldele såsom lynlåse, metalknapper, spænder eller BH med metalbøjle. Smykker og andre metalgenstande skal fjernes inden skanningen."
-		. "\n\nSådan finder du os\nKlinikken ligger i Hvidovre Centeret, Laurits Olsens Vej 1, Hvidovre, i lægecenteret hos \u{2019}Familielægerne\u{2019} på 1. sal. Kommer du i bil, anbefaler vi tagparkeringen bag centeret. Herfra er der nem adgang til lægecenteret."
-		. "\n\nBetaling\n" . ( $b->gift_id ? 'Din tid er betalt med gavekort.' : 'Du har betalt ' . number_format( (int) $b->amount / 100, 0, ',', '.' ) . ' kr. med ' . ( nb_mp_is( $b->pi_id ) ? 'MobilePay' : 'betalingskort' ) . '. Kvitteringen er sendt i en separat mail.' )
-		. "\n\nDin DEXA-rapport\nDin rapport vil være klar til download senest 24 timer efter dit besøg. Bemærk, at en samtale med en speciallæge om resultaterne ikke er inkluderet i din aftale."
-		. "\n\nAfbestilling\n" . $s['cancel_text']
-		. "\n\nBookingnummer: " . nb_short_ref( $b->ref )
-		. "\n\nVi glæder os til at byde dig velkommen.\n\nMed venlig hilsen\n\nNordic Specialklinik & Nordic DEXA Scan";
-	return nb_send( $b, 'confirmed', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ), $body );
+	// Tekst godkendt af ejeren 29.11.2026. HTML-mail, så overskrifterne står med fed.
+	$e = function ( $t ) { return esc_html( $t ); };
+	$h = function ( $t ) { return '<p style="margin:18px 0 4px"><strong>' . esc_html( $t ) . '</strong></p>'; };
+	$p = function ( $t ) { return '<p style="margin:0 0 10px">' . $t . '</p>'; };
+	$body = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2a3a;max-width:600px">'
+		. $p( 'Hej ' . $e( $b->name ) )
+		. $p( 'Tak for dine svar. Din tid er bekræftet:' )
+		. $p( '<strong>' . $e( nb_human( $b->starts_utc ) ) . '</strong><br>Nordic DEXA Scan, Laurits Olsens Vej 1, 1. sal, 2650 Hvidovre' )
+		. $h( 'Forberedelse' )
+		. $p( 'Mød gerne op i behageligt, løstsiddende tøj uden metaldele såsom lynlåse, metalknapper, spænder eller BH med metalbøjle. Smykker og andre metalgenstande skal fjernes inden scanningen.' )
+		. $h( 'Sådan finder du os' )
+		. $p( 'Klinikken ligger i Hvidovre Centeret, Laurits Olsens Vej 1, Hvidovre, i lægecenteret hos ’Familielægerne’ på 1. sal. Kommer du i bil, anbefaler vi tagparkeringen bag centeret. Herfra er der nem adgang til lægecenteret.' )
+		. $h( 'Din DEXA-rapport' )
+		. $p( 'Din rapport vil være klar til download senest 24 timer efter dit besøg. Bemærk, at en samtale med en speciallæge om resultaterne ikke er inkluderet i din aftale.' )
+		. $h( 'Afbestilling' )
+		. $p( $e( $s['cancel_text'] ) )
+		. '<p style="margin:18px 0 10px">Bookingnummer: <strong>' . $e( nb_short_ref( $b->ref ) ) . '</strong></p>'
+		. $p( 'Vi glæder os til at byde dig velkommen.' )
+		. $p( 'Med venlig hilsen' )
+		. $p( 'Nordic Specialklinik &amp; Nordic DEXA Scan' )
+		. '</div>';
+	return nb_send( $b, 'confirmed', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ), $body, true );
 }
 function nb_mail_reminder( $b ) {
 	return nb_send( $b, 'reminder', $b->email, 'Påmindelse: besvar de supplerende spørgsmål før din DEXA-scanning',
