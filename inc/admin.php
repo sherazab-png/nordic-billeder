@@ -89,11 +89,14 @@ function nb_admin_bookings() {
 	if ( 'paid' === $st ) { $where = "status='paid'"; }
 	elseif ( 'problem' === $st ) { $where = "(mail_state LIKE 'fejl:%' OR status='refund_failed')"; }
 	elseif ( 'all' === $st ) { $where = '1=1'; }
+	$q = trim( sanitize_text_field( wp_unslash( $_GET['q'] ?? '' ) ) );
+	if ( '' !== $q ) { $where = $wpdb->prepare( '(ref LIKE %s OR name LIKE %s OR email LIKE %s)', $wpdb->esc_like( $q ) . '%', '%' . $wpdb->esc_like( $q ) . '%', '%' . $wpdb->esc_like( $q ) . '%' ); }
 	elseif ( 'mm' === $st ) { echo '<div class="wrap"><h1>Bookinger</h1><p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=nb-bookings' ) ) . '">Tilbage</a></p>' . ( ! empty( $_GET['msg'] ) ? '<div class="notice notice-success"><p>' . esc_html( wp_unslash( $_GET['msg'] ) ) . '</p></div>' : '' ); nb_mm_list(); echo '</div>'; return; }
 	$rows = $wpdb->get_results( 'SELECT id, ref, starts_utc, status, name, mail_state, refunded, amount, visit_at, mm_at, mm_del_at FROM ' . nb_t( 'bookings' ) . " WHERE $where ORDER BY starts_utc DESC LIMIT 300" );
 	echo '<div class="wrap"><h1>Bookinger</h1><p>';
 	foreach ( array( '' => 'Aktuelle', 'paid' => 'Afventer læge', 'mm' => 'MultiMed', 'problem' => 'Fejl', 'all' => 'Alle' ) as $k => $l ) { echo '<a class="button' . ( $st === $k ? ' button-primary' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=nb-bookings' . ( $k ? '&st=' . $k : '' ) ) ) . '">' . esc_html( $l ) . '</a> '; }
-	echo '</p><table class="widefat striped"><thead><tr><th>Tid</th><th>Navn</th><th>Status</th><th>Betaling</th><th>E-mail</th><th>MultiMed</th><th></th></tr></thead><tbody>';
+	echo '</p><form method="get" style="margin:0 0 10px"><input type="hidden" name="page" value="nb-bookings"><input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Bookingnummer, navn eller e-mail" style="width:280px"> <button class="button">Søg</button></form>';
+	echo '<table class="widefat striped"><thead><tr><th>Tid</th><th>Navn</th><th>Status</th><th>Betaling</th><th>E-mail</th><th>MultiMed</th><th></th></tr></thead><tbody>';
 	foreach ( $rows as $r ) {
 		echo '<tr><td>' . esc_html( nb_local( $r->starts_utc, 'd.m.Y H:i' ) ) . '</td><td>' . esc_html( $r->name ) . '</td><td>' . esc_html( nb_status_label( $r->status ) ) . ( 'paid' === $r->status && ! $r->visit_at ? ' <i>(svar mangler)</i>' : '' ) . '</td><td>' . esc_html( number_format( $r->amount / 100, 0, ',', '.' ) ) . ' kr.' . ( $r->refunded ? ' (refunderet ' . esc_html( number_format( $r->refunded / 100, 2, ',', '.' ) ) . ')' : '' ) . '</td><td>' . ( 0 === strpos( (string) $r->mail_state, 'fejl' ) ? '<b style="color:#b32d2e">Fejlet</b>' : 'OK' ) . '</td><td>' . esc_html( nb_mm_label( nb_mm_state( $r ) ) ) . '</td><td><a href="' . esc_url( admin_url( 'admin.php?page=nb-bookings&b=' . (int) $r->id ) ) . '">Åbn</a></td></tr>';
 	}
@@ -112,7 +115,7 @@ function nb_admin_detail( $id ) {
 	if ( current_user_can( 'nb_view_health' ) ) { $c = nb_decrypt( $b->cpr ); echo '<tr><th>CPR-nr.</th><td>' . esc_html( $c['cpr'] ?? ( $b->cpr ? 'kan ikke dekrypteres' : 'slettet' ) ) . '</td></tr>'; }
 	echo ( $b->receipt_url ? '<tr><th>Kvittering</th><td><a href="' . esc_url( $b->receipt_url ) . '" target="_blank" rel="noopener">Kvittering</a></td></tr>' : '' ) . '<tr><th>Klinikmail</th><td>' . esc_html( $b->clinic_mail_at ? nb_local( $b->clinic_mail_at, 'd.m.Y H:i' ) : 'ikke sendt' ) . '</td></tr>';
 	echo '<tr><th>Betaling</th><td>' . esc_html( number_format( $b->amount / 100, 2, ',', '.' ) ) . ' kr.' . ( $b->refunded ? ', refunderet ' . esc_html( number_format( $b->refunded / 100, 2, ',', '.' ) ) . ' kr.' : '' ) . ( $b->pi_id ? '<br><code>' . esc_html( $b->pi_id ) . '</code>' : '' ) . '</td></tr>';
-	echo '<tr><th>Bookingnummer</th><td><code>' . esc_html( $b->ref ) . '</code></td></tr>';
+	echo '<tr><th>Bookingnummer</th><td><code>' . esc_html( nb_short_ref( $b->ref ) ) . '</code> <span class="description">(det patienten ser)</span></td></tr>';
 	echo '<tr><th>E-mail-status</th><td>' . esc_html( $b->mail_state ?: '-' ) . '</td></tr>';
 	echo '<tr><th>Supplerende spørgsmål<br><span class="description">(visitation)</span></th><td>';
 	if ( ! current_user_can( 'nb_view_health' ) ) { echo 'Kun synlig for lægerollen.'; }

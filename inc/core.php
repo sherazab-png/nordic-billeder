@@ -14,14 +14,14 @@ function nb_settings() {
 		'clinic_email' => 'info@nordicspecialhospital.dk',
 		'address'      => "Nordic DEXA Scan\nLaurits Olsens Vej 1, 1. sal\n2650 Hvidovre",
 		'phone'        => '77 34 00 36',
-		'cancel_text'  => 'Afbestilling skal ske senest 48 timer før din tid.',
+		'cancel_text'  => 'Afbestil eller flyt senest 48 timer før din tid på tlf. 77 34 00 36 (hverdage kl. 12-13) eller info@nordicspecialhospital.dk. Ved senere afbestilling eller udeblivelse opkræves et gebyr på 500 kr.',
 		'terms_url'    => '',
 		'privacy_url'  => '',
 		'page_url'     => '',
 		'gift_page_url' => '',
 	);
 	$s = wp_parse_args( (array) get_option( 'nb_settings', array() ), $d );
-	$s['price_ore'] = $d['price_ore']; // Prisen styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
+	$s['price_ore'] = $d['price_ore']; $s['cancel_text'] = $d['cancel_text']; $s['address'] = str_replace( 'Olsens vej', 'Olsens Vej', (string) $s['address'] ); // Prisen styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
 	return $s;
 }
 
@@ -167,6 +167,9 @@ function nb_next_slot_label() {
 	$d = new DateTime( $f[0]['date'] . ' ' . $f[0]['time'], nb_tz() );
 	return wp_date( 'l j. F', $d->getTimestamp(), nb_tz() ) . ' kl. ' . str_replace( ':', '.', $f[0]['time'] );
 }
+
+/* Kort bookingnummer til patienten (de første 8 tegn). Det fulde nummer bruges kun i patientens link. */
+function nb_short_ref( $ref ) { return substr( (string) $ref, 0, 8 ); }
 
 /* Atomisk reservation af en tid: kun én forespørgsel kan få rækken. Det forhindrer dobbeltbooking. */
 function nb_claim_slot( $slot_id, $booking_id, $held_until ) {

@@ -51,7 +51,7 @@ function nb_mail_clinic_new( $b ) {
 		$L[] = 'Betalings-id (' . nb_pay_name() . '): ' . ( $b->pi_id ?: '-' );
 		$L[] = 'Kvittering: ' . ( $b->receipt_url ?: ( 'stripe' !== nb_provider() ? 'se ' . ( nb_mp_is( $b->pi_id ) ? 'MobilePay-portalen' : 'SumUp-oversigten' ) : 'sendes af Stripe til patienten' ) );
 	}
-	$L[] = 'Bookingnummer: ' . $b->ref;
+	$L[] = 'Bookingnummer: ' . nb_short_ref( $b->ref );
 	$L[] = '';
 	$L[] = 'SUPPLERENDE SPØRGSMÅL';
 	if ( $v ) {
@@ -99,8 +99,16 @@ function nb_mail_approved( $b ) {
 /* Bekræftelse til patienten, så snart de supplerende spørgsmål er besvaret (lægens gennemgang sker internt bagefter). */
 function nb_mail_confirmed( $b ) {
 	$s = nb_settings();
-	return nb_send( $b, 'confirmed', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ),
-		"Hej " . $b->name . "\n\nTak for dine svar. Din tid er bekræftet:\n\n" . nb_human( $b->starts_utc ) . "\n" . $s['address'] . "\n\nForberedelse: der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis. Selve scanningen tager ca. 10 minutter.\n\nDu får din skriftlige rapport inden for 24 timer.\n\nAfbestilling: " . $s['cancel_text'] . "\n\nBookingnummer: " . $b->ref . nb_sig() );
+	// Tekst godkendt af ejeren 29.11.2026.
+	$body = "Hej " . $b->name . "\n\nTak for dine svar. Din tid er bekræftet:\n\n" . nb_human( $b->starts_utc ) . "\nNordic DEXA Scan, Laurits Olsens Vej 1, 1. sal, 2650 Hvidovre"
+		. "\n\nForberedelse\nMød gerne op i behageligt, løstsiddende tøj uden metaldele såsom lynlåse, metalknapper, spænder eller BH med metalbøjle. Smykker og andre metalgenstande skal fjernes inden skanningen."
+		. "\n\nSådan finder du os\nKlinikken ligger i Hvidovre Centeret, Laurits Olsens Vej 1, Hvidovre, i lægecenteret hos \u{2019}Familielægerne\u{2019} på 1. sal. Kommer du i bil, anbefaler vi tagparkeringen bag centeret. Herfra er der nem adgang til lægecenteret."
+		. "\n\nBetaling\n" . ( $b->gift_id ? 'Din tid er betalt med gavekort.' : 'Du har betalt ' . number_format( (int) $b->amount / 100, 0, ',', '.' ) . ' kr. med ' . ( nb_mp_is( $b->pi_id ) ? 'MobilePay' : 'betalingskort' ) . '. Kvitteringen er sendt i en separat mail.' )
+		. "\n\nDin DEXA-rapport\nDin rapport vil være klar til download senest 24 timer efter dit besøg. Bemærk, at en samtale med en speciallæge om resultaterne ikke er inkluderet i din aftale."
+		. "\n\nAfbestilling\n" . $s['cancel_text']
+		. "\n\nBookingnummer: " . nb_short_ref( $b->ref )
+		. "\n\nVi glæder os til at byde dig velkommen.\n\nMed venlig hilsen\n\nNordic Specialklinik & Nordic DEXA Scan";
+	return nb_send( $b, 'confirmed', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ), $body );
 }
 function nb_mail_reminder( $b ) {
 	return nb_send( $b, 'reminder', $b->email, 'Påmindelse: besvar de supplerende spørgsmål før din DEXA-scanning',
