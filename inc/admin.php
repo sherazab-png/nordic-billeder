@@ -39,10 +39,10 @@ add_action( 'admin_post_nb_act', function () {
 /* Fælles handlinger (bruges af admin og af testværktøjet). */
 function nb_do_action( $b, $act, $amt = null ) {
 	$msg = ''; $id = (int) $b->id;
-	if ( 'approve' === $act && ! $b->visit_at ) { return 'Kan ikke godkendes: de supplerende spørgsmål er ikke besvaret endnu.'; }
+	if ( 'approve' === $act && ! $b->visit_at ) { return 'Kan ikke markeres: de supplerende spørgsmål er ikke besvaret endnu.'; }
 	if ( 'approve' === $act ) {
 		$nb = nb_transition( $b, array( 'paid' ), 'approved', array( 'decided_at' => nb_now(), 'decided_by' => get_current_user_id() ) );
-		$msg = $nb ? ( nb_mail_approved( $nb ) ? 'Godkendt, og bekræftelse sendt.' : 'Godkendt, men e-mailen fejlede.' ) : 'Kunne ikke godkende (status er ændret).';
+		$msg = $nb ? 'Markeret som gennemgået. Patienten har allerede fået sin bekræftelse.' : 'Kunne ikke markere (status er ændret).';
 	} elseif ( 'reject' === $act ) {
 		$nb = nb_transition( $b, array( 'paid' ), 'rejected', array( 'decided_at' => nb_now(), 'decided_by' => get_current_user_id() ) );
 		if ( $nb ) {
@@ -132,9 +132,9 @@ function nb_admin_detail( $id ) {
 	echo '</td></tr></table>';
 	nb_mm_box( $b );
 	echo '<h2>Handlinger</h2>';
-	if ( 'paid' === $b->status && ! current_user_can( 'nb_decide' ) ) { echo '<p><i>Afventer lægens godkendelse.</i></p>'; }
+	if ( 'paid' === $b->status && ! current_user_can( 'nb_decide' ) ) { echo '<p><i>Afventer lægens interne gennemgang.</i></p>'; }
 	if ( 'paid' === $b->status && current_user_can( 'nb_decide' ) ) {
-		if ( $b->visit_at ) { nb_btn( $b, 'approve', 'Godkend scanningen', 'button button-primary' ); } else { echo '<p><i>Godkend bliver tilgængelig, når patienten har besvaret de supplerende spørgsmål.</i></p>'; }
+		if ( $b->visit_at ) { nb_btn( $b, 'approve', 'Markér som gennemgået', 'button button-primary' ); } else { echo '<p><i>Kan markeres som gennemgået, når patienten har besvaret de supplerende spørgsmål.</i></p>'; }
 		nb_btn( $b, 'reject', 'Afvis og refunder hele beløbet', 'button', '', 'Afvis og refunder hele beløbet? Patienten får besked.' );
 	}
 	if ( in_array( $b->status, array( 'paid', 'approved' ), true ) ) {

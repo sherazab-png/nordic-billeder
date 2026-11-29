@@ -118,7 +118,7 @@ function nb_mail_gift( $g ) {
 		. "Gavekort: 1 x " . $s['product'] . "\nKode: " . ( $c['code'] ?? '' ) . "\nGyldigt til og med: " . nb_local( $g->expires_at, 'd.m.Y' ) . "\n\n"
 		. "Se og udskriv gavekortet:\n" . nb_gift_view_url( $g ) . "\n\n"
 		. "Sådan bruges det: Book en tid på " . $book . " og skriv koden under \"Betaling\". Der skal ikke betales mere.\n\n"
-		. "Kan scanningen ikke godkendes efter lægefaglig vurdering, refunderer vi beløbet til dig som køber.\n\n"
+		. "Kan scanningen ikke gennemføres, refunderer vi beløbet til dig som køber.\n\n"
 		. ( 'stripe' !== nb_provider() ? 'Kvittering: ' . number_format( $g->amount / 100, 2, ',', '.' ) . ' kr. er betalt med ' . nb_paid_via( $g->pi_id ) . ' den ' . nb_local( $g->paid_at, 'd.m.Y' ) . '.' : 'Din kvittering kommer i en separat e-mail fra Stripe.' ) . nb_sig(), array( 'Content-Type: text/plain; charset=UTF-8' ) );
 }
 
@@ -264,7 +264,7 @@ add_shortcode( 'nordic_gavekort', function () {
 		<div class="fld"><label for="gk-r">Til (valgfrit)</label><input id="gk-r" type="text" maxlength="190"></div>
 		<div class="fld"><label for="gk-m">Hilsen på gavekortet (valgfrit)</label><textarea id="gk-m" rows="3" maxlength="400"></textarea></div>
 		<div class="nbd-hp" aria-hidden="true"><label>Lad dette felt stå tomt <input id="gk-hp" type="text" tabindex="-1" autocomplete="off"></label></div>
-		<div class="nbd-info" style="background:var(--bg2)">Gavekortet er gyldigt i 1 år fra købsdatoen og kan ikke ombyttes til kontanter. Modtageren booker selv tid og besvarer de supplerende spørgsmål. Kan scanningen ikke godkendes efter lægefaglig vurdering, refunderer vi beløbet til dig som køber. Tilbuddet er for voksne.</div>
+		<div class="nbd-info" style="background:var(--bg2)">Gavekortet er gyldigt i 1 år fra købsdatoen og kan ikke ombyttes til kontanter. Modtageren booker selv tid og besvarer de supplerende spørgsmål. Kan scanningen ikke gennemføres, refunderer vi beløbet til dig som køber. Tilbuddet er for voksne.</div>
 		<label class="opt" style="margin-top:12px"><input type="checkbox" id="gk-ok"> <span>Jeg har læst betingelserne for gavekort<?php echo $s['terms_url'] ? ' og <a href="' . esc_url( $s['terms_url'] ) . '" target="_blank" rel="noopener">handelsbetingelserne</a>' : ''; ?>.</span></label>
 		<?php echo nb_method_picker(); // phpcs:ignore ?>
 		<div class="nbd-err" id="gk-err" role="alert" hidden></div>

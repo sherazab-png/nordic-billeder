@@ -195,7 +195,7 @@ function nb_transition( $b, array $from, $to, array $extra = array() ) {
 }
 
 function nb_status_label( $st ) {
-	$l = array( 'hold' => 'Reserveret (betaling i gang)', 'paid' => 'Betalt - afventer læge', 'approved' => 'Godkendt', 'rejected' => 'Afvist og refunderet', 'cancelled' => 'Afbestilt', 'refunded' => 'Refunderet', 'expired' => 'Udløbet (ikke betalt)', 'completed' => 'Gennemført', 'conflict' => 'Konflikt - refunderet', 'refund_failed' => 'Refusion fejlede' );
+	$l = array( 'hold' => 'Reserveret (betaling i gang)', 'paid' => 'Booket - til intern gennemgang', 'approved' => 'Gennemgået', 'rejected' => 'Afvist og refunderet', 'cancelled' => 'Afbestilt', 'refunded' => 'Refunderet', 'expired' => 'Udløbet (ikke betalt)', 'completed' => 'Gennemført', 'conflict' => 'Konflikt - refunderet', 'refund_failed' => 'Refusion fejlede' );
 	return $l[ $st ] ?? $st;
 }
 

@@ -17,7 +17,7 @@ function nb_sig() { $s = nb_settings(); return "\n\nVenlig hilsen\n" . $s['addre
 function nb_mail_paid( $b ) {
 	$s = nb_settings();
 	return nb_send( $b, 'paid', $b->email, 'Vi har modtaget din booking - ' . nb_human( $b->starts_utc ),
-		"Hej " . $b->name . "\n\nTak for din booking af " . $s['product'] . " " . nb_human( $b->starts_utc ) . ".\n\n" . ( $b->gift_id ? 'Dit gavekort er registreret, og der skal ikke betales mere.' : 'Vi har modtaget din betaling.' ) . "\n\n" . ( $b->visit_at ? "En læge gennemgår nu dine svar på de supplerende spørgsmål, fordi en DEXA-scanning skal være berettiget. Du får en bekræftelse, når det er sket." : "Besvar venligst de supplerende spørgsmål, hvis du ikke allerede har gjort det. En DEXA-scanning skal være berettiget, og en læge skal godkende den, før din tid er endeligt bekræftet:\n" . nb_visit_link( $b ) ) . "\n\n" . ( $b->gift_id ? 'Kan scanningen ikke godkendes, refunderer vi beløbet til den, der købte gavekortet.' : 'Kan scanningen ikke godkendes, refunderer vi hele beløbet.' ) . ( $b->gift_id ? '' : ( 'stripe' !== nb_provider() ? "\n\nKvittering: " . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. for ' . $s['product'] . ' er betalt med ' . nb_paid_via( $b->pi_id ) . ( $b->paid_at ? ' den ' . nb_local( $b->paid_at, 'd.m.Y' ) : '' ) . '.' : "\n\nDin kvittering kommer i en separat e-mail fra vores betalingsudbyder Stripe." ) ) . "\n\nBookingnummer: " . $b->ref . nb_sig() );
+		"Hej " . $b->name . "\n\nTak for din booking af " . $s['product'] . " " . nb_human( $b->starts_utc ) . ".\n\n" . ( $b->gift_id ? 'Dit gavekort er registreret, og der skal ikke betales mere.' : 'Vi har modtaget din betaling.' ) . "\n\n" . ( $b->visit_at ? "Vi har modtaget dine svar på de supplerende spørgsmål. Du får en bekræftelse med praktiske oplysninger på e-mail." : "Besvar venligst de supplerende spørgsmål, hvis du ikke allerede har gjort det. Det tager kun et par minutter:\n" . nb_visit_link( $b ) ) . "\n\n" . ( $b->gift_id ? 'Kan scanningen ikke gennemføres, refunderer vi beløbet til den, der købte gavekortet.' : 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.' ) . ( $b->gift_id ? '' : ( 'stripe' !== nb_provider() ? "\n\nKvittering: " . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. for ' . $s['product'] . ' er betalt med ' . nb_paid_via( $b->pi_id ) . ( $b->paid_at ? ' den ' . nb_local( $b->paid_at, 'd.m.Y' ) : '' ) . '.' : "\n\nDin kvittering kommer i en separat e-mail fra vores betalingsudbyder Stripe." ) ) . "\n\nBookingnummer: " . $b->ref . nb_sig() );
 }
 /* Samlet mail til klinikken med alle oplysninger, så tiden kan overføres til klinikkens kalender.
    Indeholder CPR og helbredssvar: sendes via sitets Microsoft 365-forbindelse (TLS) til klinikkens egen postkasse,
@@ -47,7 +47,7 @@ function nb_mail_clinic_new( $b ) {
 		$L[] = 'Betalt med gavekort ****-' . $gift->code_last4 . ' (' . number_format( $gift->amount / 100, 2, ',', '.' ) . ' kr., købt ' . nb_local( $gift->paid_at, 'd.m.Y' ) . ' af ' . $gift->buyer_name . ', ' . $gift->buyer_email . ')';
 		$L[] = 'Betalings-id for gavekortet (' . nb_pay_name() . '): ' . ( $gift->pi_id ?: '-' );
 	} else {
-		$L[] = 'Godkendt: ' . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. ' . ( $b->paid_at ? nb_local( $b->paid_at, 'd.m.Y H:i' ) : '' );
+		$L[] = 'Betalt: ' . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. ' . ( $b->paid_at ? nb_local( $b->paid_at, 'd.m.Y H:i' ) : '' );
 		$L[] = 'Betalings-id (' . nb_pay_name() . '): ' . ( $b->pi_id ?: '-' );
 		$L[] = 'Kvittering: ' . ( $b->receipt_url ?: ( 'stripe' !== nb_provider() ? 'se ' . ( nb_mp_is( $b->pi_id ) ? 'MobilePay-portalen' : 'SumUp-oversigten' ) : 'sendes af Stripe til patienten' ) );
 	}
@@ -60,7 +60,7 @@ function nb_mail_clinic_new( $b ) {
 		$L[] = 'Ikke besvaret endnu. Patienten har fået link og påmindelse. Svarene sendes i en ny mail, når de kommer.';
 	}
 	$L[] = '';
-	$L[] = 'Godkend eller afvis scanningen:';
+	$L[] = 'Intern gennemgang (markér som gennemgået eller afvis):';
 	$L[] = admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id );
 	$L[] = '';
 	$L[] = 'Kalenderinvitation er vedhæftet (.ics).';
@@ -86,7 +86,7 @@ function nb_mail_clinic_answers( $b ) {
 	$v = nb_decrypt( $b->visit ); if ( ! $v ) { return false; }
 	add_filter( 'fluentmail_will_log_email', '__return_false', 999 );
 	$ok = wp_mail( $s['clinic_email'], 'Svar modtaget: booking ' . nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - ' . $b->name,
-		"SUPPLERENDE SPØRGSMÅL\n" . nb_visit_text( $v ) . "\n\nGodkend eller afvis:\n" . admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id ) . "\n\nFORTROLIGT: indeholder helbredsoplysninger.", array( 'Content-Type: text/plain; charset=UTF-8' ) );
+		"SUPPLERENDE SPØRGSMÅL\n" . nb_visit_text( $v ) . "\n\nIntern gennemgang:\n" . admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id ) . "\n\nFORTROLIGT: indeholder helbredsoplysninger.", array( 'Content-Type: text/plain; charset=UTF-8' ) );
 	remove_filter( 'fluentmail_will_log_email', '__return_false', 999 );
 	nb_log( $b->id, $ok ? 'mail_ok' : 'mail_fejl', 'klinik svar' );
 	return $ok;
@@ -96,9 +96,15 @@ function nb_mail_approved( $b ) {
 	return nb_send( $b, 'approved', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ),
 		"Hej " . $b->name . "\n\nDin scanning er godkendt, og din tid er bekræftet:\n\n" . nb_human( $b->starts_utc ) . "\n" . $s['address'] . "\n\nForberedelse: der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis. Selve scanningen tager ca. 10 minutter.\n\nDu får din skriftlige rapport inden for 24 timer.\n\nAfbestilling: " . $s['cancel_text'] . "\n\nBookingnummer: " . $b->ref . nb_sig() );
 }
+/* Bekræftelse til patienten, så snart de supplerende spørgsmål er besvaret (lægens gennemgang sker internt bagefter). */
+function nb_mail_confirmed( $b ) {
+	$s = nb_settings();
+	return nb_send( $b, 'confirmed', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ),
+		"Hej " . $b->name . "\n\nTak for dine svar. Din tid er bekræftet:\n\n" . nb_human( $b->starts_utc ) . "\n" . $s['address'] . "\n\nForberedelse: der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis. Selve scanningen tager ca. 10 minutter.\n\nDu får din skriftlige rapport inden for 24 timer.\n\nAfbestilling: " . $s['cancel_text'] . "\n\nBookingnummer: " . $b->ref . nb_sig() );
+}
 function nb_mail_reminder( $b ) {
 	return nb_send( $b, 'reminder', $b->email, 'Påmindelse: besvar de supplerende spørgsmål før din DEXA-scanning',
-		"Hej " . $b->name . "\n\nTak for din booking " . nb_human( $b->starts_utc ) . ".\n\nVi mangler stadig dine svar på de supplerende spørgsmål. En DEXA-scanning skal være berettiget, og en læge skal godkende den, før din tid er endeligt bekræftet. Det tager kun et par minutter:\n" . nb_visit_link( $b ) . "\n\nRing gerne til os, hvis du har spørgsmål.\n\nBookingnummer: " . $b->ref . nb_sig() );
+		"Hej " . $b->name . "\n\nTak for din booking " . nb_human( $b->starts_utc ) . ".\n\nVi mangler stadig dine svar på de supplerende spørgsmål. Besvar dem venligst før din scanning. Det tager kun et par minutter:\n" . nb_visit_link( $b ) . "\n\nRing gerne til os, hvis du har spørgsmål.\n\nBookingnummer: " . $b->ref . nb_sig() );
 }
 function nb_mail_rejected( $b ) {
 	return nb_send( $b, 'rejected', $b->email, 'Din booking af DEXA-scanning',

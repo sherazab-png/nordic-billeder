@@ -44,13 +44,13 @@ add_shortcode( 'nordic_booking_gennemgang', function () {
 <div class="nbx">
 	<p class="warn"><b>Testside på dev.nordicdexascan.dk.</b> Her kan du se og prøve hele forløbet. Betaling simuleres, og mails sendes ikke - de gemmes i en log. Siden findes ikke på nordicdexascan.dk.</p>
 	<h2>Online booking - patientens vej</h2>
-	<p class="lead">Patienten vælger selv en ledig tid, betaler med MobilePay eller kort og besvarer bagefter de supplerende spørgsmål. Lægen godkender, før tiden er endeligt bekræftet. Pris: <?php echo esc_html( $price ); ?> for <?php echo esc_html( $s['product'] ); ?>.</p>
+	<p class="lead">Patienten vælger selv en ledig tid, betaler med MobilePay eller kort og besvarer bagefter de supplerende spørgsmål. Så er tiden bekræftet. Pris: <?php echo esc_html( $price ); ?> for <?php echo esc_html( $s['product'] ); ?>.</p>
 	<div class="flow">
 		<div class="st"><h3>Vælg tid</h3><p>Kun tider, I har åbnet i kalenderen, kan vælges. Tiden låses, så to ikke kan booke den samme.</p></div>
-		<div class="st"><h3>Oplysninger</h3><p>Navn, e-mail, telefon og CPR-nummer. Accept af betingelser.</p></div>
+		<div class="st"><h3>Oplysninger</h3><p>Navn, e-mail, telefon og fødselsdato. Hele CPR-nummeret kan skrives med, men er ikke påkrævet. Accept af betingelser.</p></div>
 		<div class="st"><h3>Betaling</h3><p>MobilePay eller betalingskort (SumUp). Tiden holdes i 30 minutter. Afbrydes betalingen, frigives tiden.</p><span class="mail">Mail til patient: kvittering<br>Mail til <?php echo esc_html( $clinic ); ?>: ny booking</span></div>
 		<div class="st"><h3>Supplerende spørgsmål</h3><p>Samme spørgsmål som jeres DEXA-spørgeskema: højde, vægt, henvisning, graviditet, billeder, helbred, formål og samtykke.</p><span class="mail">Mail til <?php echo esc_html( $clinic ); ?>: svar modtaget<br>Påmindelse til patienten, hvis der ikke er svaret efter 4 timer</span></div>
-		<div class="st"><h3>Lægen godkender</h3><p>Godkend er spærret, indtil svarene er modtaget. Afvis refunderer hele beløbet automatisk.</p><span class="mail">Mail til patient: bekræftelse eller afvisning</span></div>
+		<div class="st"><h3>Bekræftelse</h3><p>Når svarene er sendt, er tiden bekræftet. Lægen gennemgår svarene internt bagefter.</p><span class="mail">Mail til patient: bekræftelse med praktiske oplysninger</span></div>
 	</div>
 	<a class="btn" href="<?php echo esc_url( home_url( '/book-scanning/' ) ); ?>">Prøv at booke</a>
 	<a class="btn o" href="<?php echo $adm( 'nb-bookings' ); ?>">Se bookinger (lægen og sekretæren)</a>
@@ -71,7 +71,8 @@ add_shortcode( 'nordic_booking_gennemgang', function () {
 
 	<h2>Sekretæren og MultiMed</h2>
 	<div class="cards">
-		<div class="card"><h3>Egen bruger til sekretæren</h3><p>Rollen "Sekretær (booking)" kan se alle bookinger, svar og CPR-nummer og kan åbne og lukke tider. Kun lægen kan godkende eller afvise.</p></div>
+		<div class="card"><h3>Lægens interne gennemgang</h3><p>Lægen ser svarene under Bookinger og markerer dem som gennemgået. Kan scanningen ikke gennemføres, afviser lægen, og hele beløbet refunderes automatisk med besked til patienten.</p></div>
+		<div class="card"><h3>Egen bruger til sekretæren</h3><p>Rollen "Sekretær (booking)" kan se alle bookinger, svar og fødselsdato/CPR og kan åbne og lukke tider. Kun lægen kan markere en booking som gennemgået eller afvise den.</p></div>
 		<div class="card"><h3>Overførsel til MultiMed</h3><p>Hver booking har en MultiMed-boks med tekst klar til at kopiere. Når tiden er lagt i MultiMed, markerer man den som oprettet. Listen og en besked øverst i WordPress viser, hvad der mangler.</p></div>
 		<div class="card"><h3>Afbud og ændringer</h3><p>Afvises eller afbestilles en booking, der står i MultiMed, vises den under "Skal fjernes", indtil tiden er slettet i MultiMed.</p></div>
 	</div>
@@ -80,7 +81,7 @@ add_shortcode( 'nordic_booking_gennemgang', function () {
 	<div class="flow">
 		<div class="st"><h3>Køb</h3><p>Køber betaler <?php echo esc_html( $price ); ?> med MobilePay eller kort.</p><span class="mail">Mail til køber: gavekort med kode<br>Mail til <?php echo esc_html( $clinic ); ?>: gavekort solgt</span></div>
 		<div class="st"><h3>Indløsning</h3><p>Modtageren booker selv tid og skriver koden. Der skal ikke betales mere. Koden kan kun bruges én gang.</p></div>
-		<div class="st"><h3>Gyldighed</h3><p>1 år fra købet. Kan scanningen ikke godkendes, refunderes køberen.</p></div>
+		<div class="st"><h3>Gyldighed</h3><p>1 år fra købet. Kan scanningen ikke gennemføres, refunderes køberen.</p></div>
 	</div>
 	<a class="btn" href="<?php echo esc_url( home_url( '/gavekort/' ) ); ?>">Prøv at købe et gavekort</a>
 	<a class="btn o" href="<?php echo $adm( 'nb-gifts' ); ?>">Se solgte gavekort</a>

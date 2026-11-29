@@ -3,6 +3,7 @@
 	var R = document.getElementById('nbd');
 	if (!R || !window.NB) { return; }
 	// Trin: 1 tid, 2 oplysninger, 3 betaling, 4 supplerende spørgsmål (efter betaling).
+	function nbDob(v) { var m = /^(\d{2})(\d{2})(\d{2})(-\d{4})?$/.exec(v); if (!m) { return false; } var d = +m[1], mo = +m[2]; var x = new Date(2000, mo - 1, d); return x.getMonth() === mo - 1 && x.getDate() === d; }
 	var step = 1, sel = { slot: null, date: null, time: null }, view = new Date(), slots = {}, busy = false, ref = null, gift = '';
 	view.setDate(1);
 	var MON = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
@@ -27,7 +28,7 @@
 
 	function valid() {
 		if (step === 1) { return !!sel.slot; }
-		if (step === 2) { return q('#nbd-n').value.trim().length > 1 && /\S+@\S+\.\S+/.test(q('#nbd-e').value) && q('#nbd-t').value.replace(/\D/g, '').length >= 8 && /^\d{6}-\d{4}$/.test(q('#nbd-c').value) && q('#nbd-ok').checked; }
+		if (step === 2) { return q('#nbd-n').value.trim().length > 1 && /\S+@\S+\.\S+/.test(q('#nbd-e').value) && q('#nbd-t').value.replace(/\D/g, '').length >= 8 && nbDob(q('#nbd-c').value) && q('#nbd-ok').checked; }
 		if (step === 4) {
 			var V = visit(), hv = V.hoejde > 197 || V.vaegt > 159;
 			q('[data-stop=g]').hidden = V.gravid !== 'ja'; q('[data-stop=hv]').hidden = !hv;
@@ -99,7 +100,7 @@
 				if (x.ok) {
 					result('Tak - din booking er modtaget', x.j.flag
 						? 'Vi har modtaget dine svar. Ud fra svarene kan scanningen sandsynligvis ikke gennemføres som planlagt. En læge kontakter dig, og kan scanningen ikke udføres, refunderer vi hele beløbet.'
-						: 'Vi har modtaget dine svar. En læge gennemgår dem, og du får en bekræftelse på e-mail. Kan scanningen ikke godkendes, refunderer vi hele beløbet.');
+						: 'Tak - vi har modtaget dine svar. Din tid er bekræftet, og du får en bekræftelse på e-mail.');
 					return;
 				}
 				err((x.j && x.j.message) || 'Svarene kunne ikke sendes. Prøv igen, eller ring til os.'); show();
@@ -143,7 +144,7 @@
 		var tries = 0;
 		(function poll() {
 			fetch(NB.api + 'status?ref=' + encodeURIComponent(ref) + '&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
-				if (j.visit) { result('Tak - vi har dine svar', 'Din tid ' + j.when + ' er registreret. Du får en bekræftelse på e-mail, når lægen har godkendt scanningen.'); return; }
+				if (j.visit) { result('Tak - vi har dine svar', 'Din tid ' + j.when + ' er bekræftet. Du har fået en bekræftelse på e-mail.'); return; }
 				if (j.status === 'paid') {
 					toVisit(j, true);
 					if (st === 'ok') { try { if (window.gtag) { window.gtag('event', 'booking_completed'); } } catch (x) {} }

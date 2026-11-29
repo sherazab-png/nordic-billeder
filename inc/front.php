@@ -66,7 +66,7 @@ add_shortcode( 'nordic_booking', function () {
 				<div class="fld"><label for="nbd-n">Navn</label><input id="nbd-n" type="text" autocomplete="name" maxlength="190"></div>
 				<div class="fld"><label for="nbd-e">E-mail</label><input id="nbd-e" type="email" autocomplete="email" maxlength="190"></div>
 				<div class="fld"><label for="nbd-t">Telefon</label><input id="nbd-t" type="tel" autocomplete="tel" maxlength="20"></div>
-				<div class="fld"><label for="nbd-c">Fødselsdato (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Behandles fortroligt og sendes ikke til betalingsudbyderen.</span></div>
+				<div class="fld"><label for="nbd-c">Fødselsdato (ddmmåå)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå" pattern="[0-9]{6}(-[0-9]{4})?" aria-describedby="nbd-c-h"><span class="nbd-hint" id="nbd-c-h">Skriv fødselsdato, fx 010180. Du kan også skrive hele CPR-nummeret, fx 010180-1234. Behandles fortroligt og sendes ikke til betalingsudbyderen.</span></div>
 				<div class="nbd-hp" aria-hidden="true"><label>Lad dette felt stå tomt <input id="nbd-hp" type="text" tabindex="-1" autocomplete="off"></label></div>
 				<div class="nbd-info" style="background:var(--bg2)"><b>Før du betaler:</b> Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår.</div>
 				<label class="opt" style="margin-top:12px"><input type="checkbox" id="nbd-ok"> <span>Jeg har læst <?php echo $terms; // phpcs:ignore ?> samt <?php echo $priv; // phpcs:ignore ?>.</span></label>
@@ -75,7 +75,7 @@ add_shortcode( 'nordic_booking', function () {
 				<h2>Betaling</h2>
 				<p><?php if ( 'mobilepay+sumup' === nb_provider() ) : ?>Vælg MobilePay eller betalingskort. Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_where() ); ?>.<?php else : ?>Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_name() ); ?>, hvor du kan betale med <?php echo esc_html( nb_pay_hint() ); ?>.<?php endif; ?></p>
 				<?php echo nb_method_picker(); // phpcs:ignore ?>
-				<div class="nbd-info">Beløbet trækkes nu. Bagefter besvarer du nogle korte supplerende spørgsmål, og en læge vurderer, om scanningen er berettiget. <b>Kan scanningen ikke godkendes, refunderer vi hele beløbet.</b></div>
+				<div class="nbd-info">Beløbet trækkes nu. Bagefter besvarer du nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail. <b>Kan scanningen ikke gennemføres, refunderer vi hele beløbet.</b></div>
 				<p class="nbd-hint">Betalingsoplysninger indtastes kun hos <?php echo esc_html( 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller SumUp' : nb_pay_name() ); ?> og gemmes aldrig hos os. Tiden holdes til dig i 30 minutter, mens du betaler.</p>
 				<details class="nbd-gift" id="nbd-gift"><summary>Har du et gavekort?</summary>
 					<div class="fld" style="margin-top:10px"><label for="nbd-g">Gavekortets kode</label><div style="display:flex;gap:8px"><input id="nbd-g" type="text" autocomplete="off" maxlength="14" placeholder="DEXA-XXXX-XXXX" style="text-transform:uppercase"><button type="button" class="b sec" id="nbd-gchk">Brug</button></div><span class="nbd-hint" id="nbd-gmsg" aria-live="polite"></span></div>
@@ -83,7 +83,7 @@ add_shortcode( 'nordic_booking', function () {
 			</section>
 			<section class="nbd-pane" data-p="4" hidden>
 				<h2>Supplerende spørgsmål</h2>
-				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Besvar de supplerende spørgsmål, så lægen kan godkende din scanning. Det tager kun et par minutter.</p>
+				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Besvar de supplerende spørgsmål. Det tager kun et par minutter.</p>
 				<p class="nbd-hint" style="margin:0 0 14px">Det er et krav i strålebeskyttelseslovgivningen, at en DEXA-scanning skal være berettiget. Dine svar læses kun af klinikkens sundhedspersonale.</p>
 				<?php echo nb_visit_form_html(); // phpcs:ignore ?>
 			</section>

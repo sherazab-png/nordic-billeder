@@ -56,8 +56,9 @@ function nb_rest_hold( WP_REST_Request $r ) {
 	$phone = preg_replace( '/[^0-9+ ]/', '', (string) ( $p['phone'] ?? '' ) );
 	if ( mb_strlen( $name ) < 2 || ! is_email( $email ) || strlen( preg_replace( '/\D/', '', $phone ) ) < 8 ) { return nb_err( 'nb_val', 'Udfyld navn, e-mail og telefonnummer.', 422 ); }
 	$cpr = preg_replace( '/\s/', '', (string) ( $p['cpr'] ?? '' ) );
-	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})-?(\d{4})$/', $cpr, $cm ) || (int) $cm[1] < 1 || (int) $cm[1] > 31 || (int) $cm[2] < 1 || (int) $cm[2] > 12 ) { return nb_err( 'nb_val', 'Skriv fødselsdato som ddmmåå-xxxx.', 422 ); }
-	$cpr = $cm[1] . $cm[2] . $cm[3] . '-' . $cm[4];
+	// Fødselsdato (ddmmåå) er nok. De sidste fire cifre i CPR-nummeret kan skrives med, men er ikke påkrævet.
+	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})(?:-?(\d{4}))?$/', $cpr, $cm ) || ! checkdate( (int) $cm[2], (int) $cm[1], 2000 ) ) { return nb_err( 'nb_val', 'Skriv fødselsdato som ddmmåå, fx 010180.', 422 ); }
+	$cpr = $cm[1] . $cm[2] . $cm[3] . ( ! empty( $cm[4] ) ? '-' . $cm[4] : '' );
 	if ( empty( $p['accept'] ) ) { return nb_err( 'nb_val', 'Du skal acceptere handelsbetingelser og privatlivspolitik.', 422 ); }
 	$page = (int) ( $p['page'] ?? 0 );
 	if ( ! $page || ! has_shortcode( (string) get_post_field( 'post_content', $page ), 'nordic_booking' ) ) { return nb_err( 'nb_val', 'Ugyldig side.', 400 ); }
@@ -121,7 +122,9 @@ function nb_rest_visit( WP_REST_Request $r ) {
 	nb_log( $b->id, 'visit', 'modtaget' );
 	$b = nb_get( 'id', $b->id );
 	if ( 'paid' === $b->status ) { if ( $b->clinic_mail_at ) { nb_mail_clinic_answers( $b ); } else { nb_mail_clinic_new( $b ); } }
-	return array( 'ok' => 1, 'flag' => nb_visit_flag( $d, true ) );
+	$stop = nb_visit_flag( $d, true );
+	if ( 'paid' === $b->status && ! $stop ) { nb_mail_confirmed( $b ); }
+	return array( 'ok' => 1, 'flag' => $stop );
 }
 
 function nb_rest_cancel( WP_REST_Request $r ) {
