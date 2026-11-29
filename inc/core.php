@@ -160,6 +160,14 @@ function nb_free_slots( $from, $to ) {
 	return array_map( function ( $r ) { return array( 'id' => (int) $r['id'], 'date' => nb_local( $r['starts_utc'], 'Y-m-d' ), 'time' => nb_local( $r['starts_utc'], 'H:i' ) ); }, $rows );
 }
 
+/* Første ledige tid de næste 60 dage, som tekst ("søndag 6. december kl. 08.00"), eller '' hvis ingen. */
+function nb_next_slot_label() {
+	$f = nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS, nb_tz() ) );
+	if ( ! $f ) { return ''; }
+	$d = new DateTime( $f[0]['date'] . ' ' . $f[0]['time'], nb_tz() );
+	return wp_date( 'l j. F', $d->getTimestamp(), nb_tz() ) . ' kl. ' . str_replace( ':', '.', $f[0]['time'] );
+}
+
 /* Atomisk reservation af en tid: kun én forespørgsel kan få rækken. Det forhindrer dobbeltbooking. */
 function nb_claim_slot( $slot_id, $booking_id, $held_until ) {
 	global $wpdb; $s = nb_settings();

@@ -30,11 +30,14 @@ add_shortcode( 'nordic_booking', function () {
 <div class="nbd" id="nbd">
 <?php if ( ! nb_payments_ready() ) : ?><p class="nbd-demo"><b>Online booking er ikke åben endnu.</b> Ring på <?php echo esc_html( $s['phone'] ); ?>, så finder vi en tid.</p><?php endif; ?>
 <?php if ( nb_mock() ) : ?><p class="nbd-demo"><b>Testtilstand:</b> betaling simuleres. Ingen rigtige penge.</p><?php endif; ?>
+<p class="nbd-alt">Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op? <a href="<?php echo esc_url( home_url( '/anmod-om-tid/' ) ); ?>">Anmod om tid</a> eller ring på <a href="tel:<?php echo esc_attr( preg_replace( '/\s/', '', $s['phone'] ) ); ?>"><?php echo esc_html( $s['phone'] ); ?></a>.</p>
 <div class="nbd-hero">
 	<div>
 		<h1>Book <?php echo esc_html( $s['product'] ); ?></h1>
 		<p class="nbd-lead">Præcis kortlægning af din kropssammensætning med lægefaglig vurdering. Ingen henvisning, ingen ventetid.</p>
 		<span class="nbd-price"><?php echo esc_html( $price ); ?></span>
+		<?php $nx = nb_next_slot_label(); if ( $nx ) : ?><p class="nbd-next"><span class="nbd-dot" aria-hidden="true"></span>Første ledige tid: <b><?php echo esc_html( $nx ); ?></b></p><?php endif; ?>
+		<ul class="nbd-trust"><li>Betal med MobilePay eller kort</li><li>Rapport inden for 24 timer</li><li>Ingen henvisning</li></ul>
 	</div>
 	<ul class="nbd-chk">
 		<li>Helkrops DEXA-scanning</li><li>Fedtprocent og fedtfordeling</li><li>Visceralt fedt</li><li>Segmentanalyse (arme/ben/torso)</li><li>Muskelmasse og muskelbalance</li><li>Knoglemineralindhold</li><li>Skriftlig rapport inden for 24 timer</li>
