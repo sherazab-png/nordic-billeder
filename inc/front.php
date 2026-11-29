@@ -40,7 +40,7 @@ add_shortcode( 'nordic_booking', function () {
 		<ul class="nbd-trust"><li>Betal med MobilePay eller kort</li><li>Rapport inden for 24 timer</li><li>Ingen henvisning</li></ul>
 	</div>
 	<ul class="nbd-chk">
-		<li>Helkrops DEXA-scanning</li><li>Fedtprocent og fedtfordeling</li><li>Visceralt fedt</li><li>Segmentanalyse (arme/ben/torso)</li><li>Muskelmasse og muskelbalance</li><li>Knoglemineralindhold</li><li>Skriftlig rapport inden for 24 timer</li>
+		<li>Helkrops DEXA-scanning</li><li>Fedtprocent og fedtfordeling</li><li>Estimat af visceralt fedt</li><li>Segmentanalyse (arme/ben/torso)</li><li>Muskelmasse og muskelbalance</li><li>Knoglemineralindhold</li><li>Skriftlig rapport inden for 24 timer</li>
 	</ul>
 </div>
 

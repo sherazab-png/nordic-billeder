@@ -251,7 +251,7 @@ add_shortcode( 'nordic_gavekort', function () {
 		<p class="nbd-lead">En præcis kortlægning af kropssammensætningen med lægefaglig vurdering. Gavekortet gælder til én <?php echo esc_html( $s['product'] ); ?> og er gyldigt i 1 år.</p>
 		<span class="nbd-price"><?php echo esc_html( $price ); ?></span>
 	</div>
-	<ul class="nbd-chk"><li>Helkrops DEXA-scanning</li><li>Fedtprocent, muskelmasse og visceralt fedt</li><li>Knoglemineralindhold</li><li>Skriftlig rapport inden for 24 timer</li><li>Sendes straks på e-mail - klar til udskrift</li></ul>
+	<ul class="nbd-chk"><li>Helkrops DEXA-scanning</li><li>Fedtprocent, muskelmasse og estimat af visceralt fedt</li><li>Knoglemineralindhold</li><li>Skriftlig rapport inden for 24 timer</li><li>Sendes straks på e-mail - klar til udskrift</li></ul>
 </div>
 <div class="nbd-box" id="nbd-gk-form">
 	<?php if ( 'ok' === $gk ) : ?>
