@@ -474,6 +474,12 @@ function nordic_imp_run( $op, &$st ) {
 		}
 		return array( 'summary' => $log );
 	}
+	if ( 'devmail' === $fn ) {
+		// Kun testmiljø: læs de seneste loggede mails (nordic_dev_mail) med emne, der matcher et mønster.
+		if ( false === strpos( (string) home_url(), '//dev.' ) ) { return array( 'error' => 'kun dev' ); }
+		$o = array(); foreach ( (array) get_option( 'nordic_dev_mail', array() ) as $m ) { if ( preg_match( '/' . preg_quote( (string) $op['subject'], '/' ) . '/i', (string) $m['subject'] ) ) { $o[] = array( 'at' => $m['at'], 'to' => $m['to'], 'subject' => $m['subject'], 'body' => $m['body'] ); if ( count( $o ) >= (int) ( $op['n'] ?? 2 ) ) { break; } } }
+		return array( 'summary' => $o );
+	}
 	if ( 'elcache' === $fn ) { if ( class_exists( '\\Elementor\\Plugin' ) ) { \Elementor\Plugin::$instance->files_manager->clear_cache(); } do_action( 'litespeed_purge_all' ); return array( 'summary' => 'cache ryddet' ); }
 	if ( 'users' === $fn ) { $o = array(); foreach ( get_users( array( 'role__in' => array( 'administrator', 'editor' ) ) ) as $u ) { $o[] = $u->user_login . ' | ' . $u->user_email . ' | ' . implode( ',', $u->roles ); } return array( 'summary' => $o ); }
 	if ( 'pwreset' === $fn ) {
