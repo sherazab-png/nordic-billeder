@@ -119,7 +119,7 @@
 		}
 		if (b.id === 'nbd-back') { step--; err(''); show(); }
 	});
-	// Fødselsdato: kun tal, bindestreg indsættes automatisk efter 6 cifre (ddmmåå-xxxx).
+	// CPR-nr.: kun tal, bindestreg indsættes automatisk efter 6 cifre (ddmmåå-xxxx).
 	q('#nbd-c').addEventListener('input', function (e) { var d = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; if (nbDob(e.target.value)) { q('#nbd-c-e').hidden = true; } });
 	// Tydelig besked, hvis feltet er udfyldt forkert, når man forlader det.
 	q('#nbd-c').addEventListener('blur', function (e) { var v = e.target.value; q('#nbd-c-e').hidden = !v || nbDob(v); });

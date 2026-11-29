@@ -37,7 +37,7 @@ function nb_mail_clinic_new( $b ) {
 	$L[] = '';
 	$L[] = 'PATIENT';
 	$L[] = 'Navn: ' . $b->name;
-	$L[] = 'Fødselsdato (CPR): ' . ( $c['cpr'] ?? '-' );
+	$L[] = 'CPR-nr.: ' . ( $c['cpr'] ?? '-' );
 	$L[] = 'Telefon: ' . $b->phone;
 	$L[] = 'E-mail: ' . $b->email;
 	$L[] = '';

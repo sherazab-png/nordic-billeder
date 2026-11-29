@@ -57,7 +57,7 @@ function nb_rest_hold( WP_REST_Request $r ) {
 	if ( mb_strlen( $name ) < 2 || ! is_email( $email ) || strlen( preg_replace( '/\D/', '', $phone ) ) < 8 ) { return nb_err( 'nb_val', 'Udfyld navn, e-mail og telefonnummer.', 422 ); }
 	$cpr = preg_replace( '/\s/', '', (string) ( $p['cpr'] ?? '' ) );
 	// Fødselsdato og de 4 sidste cifre (ddmmåå-xxxx). Datoen skal findes.
-	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})-?(\d{4})$/', $cpr, $cm ) || ! checkdate( (int) $cm[2], (int) $cm[1], 2000 ) ) { return nb_err( 'nb_val', 'Skriv fødselsdato som ddmmåå-xxxx, fx 010180-1234.', 422 ); }
+	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})-?(\d{4})$/', $cpr, $cm ) || ! checkdate( (int) $cm[2], (int) $cm[1], 2000 ) ) { return nb_err( 'nb_val', 'Skriv CPR-nr. som ddmmåå-xxxx, fx 010180-1234.', 422 ); }
 	$cpr = $cm[1] . $cm[2] . $cm[3] . '-' . $cm[4];
 	if ( empty( $p['accept'] ) ) { return nb_err( 'nb_val', 'Du skal acceptere handelsbetingelser og privatlivspolitik.', 422 ); }
 	$page = (int) ( $p['page'] ?? 0 );
