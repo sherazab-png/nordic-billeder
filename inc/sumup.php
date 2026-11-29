@@ -16,6 +16,9 @@ function nb_method_label( $m ) { return array( 'mobilepay' => 'MobilePay', 'sumu
 function nb_set_method( $m ) { $ms = nb_methods(); $GLOBALS['nb_pay_method'] = in_array( $m, $ms, true ) ? $m : $ms[0]; return $GLOBALS['nb_pay_method']; }
 function nb_pay_name() { return implode( ' og ', array_map( function ( $m ) { return array( 'mobilepay' => 'MobilePay', 'sumup' => 'SumUp', 'stripe' => 'Stripe' )[ $m ]; }, nb_methods() ) ); }
 function nb_paid_via( $pi ) { return nb_mp_is( $pi ) ? 'MobilePay' : ( 'stripe' === nb_provider() ? 'Stripe' : 'kort via SumUp' ); }
+/* Tekster til patienten, der passer til de valgte betalingsmåder. */
+function nb_pay_where() { return 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller SumUp (kort), alt efter hvad du vælger' : nb_pay_name(); }
+function nb_pay_short() { return 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller kort (SumUp)' : nb_pay_hint() . ' via ' . nb_pay_name(); }
 function nb_pay_hint() { $p = nb_provider(); return 'sumup' === $p ? 'kort' : ( 'mobilepay' === $p ? 'MobilePay' : 'kort eller MobilePay' ); }
 /* Valg af betalingsmåde i formularerne (kun når der er mere end én). */
 function nb_method_picker() {
