@@ -1,5 +1,5 @@
 <?php
-/* Gennemgang af hele bookingforløbet til ejeren: [nordic_booking_demo]. Vises kun i testtilstand (dev). */
+/* Gennemgang af hele bookingforløbet til ejeren: [nordic_booking_gennemgang]. Vises kun i testtilstand (dev). */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /* Modtagere af "Anmod om tid"-formularen (Fluent Forms), læst direkte fra formularens opsætning. */
@@ -15,7 +15,7 @@ function nb_demo_ff_to() {
 	return array_values( array_unique( $to ) );
 }
 
-add_shortcode( 'nordic_booking_demo', function () {
+add_shortcode( 'nordic_booking_gennemgang', function () {
 	if ( ! nb_mock() ) { return ''; }
 	$s = nb_settings(); $clinic = $s['clinic_email']; $price = number_format( $s['price_ore'] / 100, 0, ',', '.' ) . ' kr.';
 	$ff = nb_demo_ff_to(); $ffto = $ff ? implode( ', ', $ff ) : 'klinikkens e-mail';
