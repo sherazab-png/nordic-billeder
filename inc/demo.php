@@ -24,7 +24,7 @@ add_shortcode( 'nordic_booking_gennemgang', function () {
 	ob_start(); ?>
 <style>
 .nbx{--n:#1C2B45;--g:#C79A5B;--l:#f4f6fa;font-size:16px;line-height:1.55;color:#1d2939;max-width:1100px;margin:0 auto;padding:24px 16px 64px}
-.nbx h2{font-size:30px;margin:48px 0 8px;color:var(--n)}.nbx h3{font-size:19px;margin:0 0 6px;color:var(--n)}
+.nbx h2{font-size:30px!important;line-height:1.2!important;margin:48px 0 8px!important;color:var(--n)}.nbx h3{font-size:18px!important;line-height:1.3!important;margin:0 0 6px!important;color:var(--n);font-weight:700}
 .nbx .warn{background:#fff4e5;border:1px solid #f0c48a;border-radius:10px;padding:12px 16px}
 .nbx .lead{font-size:18px;color:#475467;max-width:760px}
 .nbx .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0;counter-reset:s}
@@ -64,7 +64,7 @@ add_shortcode( 'nordic_booking_gennemgang', function () {
 	</div>
 	<p><b>Eksempel</b> (sådan ser en dag ud for sekretæren):</p>
 	<div class="grid">
-		<?php foreach ( array( '08:00' => '', '08:15' => '', '08:30' => 'op', '08:45' => 'op', '09:00' => 'bk', '09:15' => 'op', '09:30' => '', '09:45' => '', '10:00' => 'op', '10:15' => 'bk', '10:30' => 'op', '10:45' => '' ) as $t => $c ) { echo '<span class="' . $c . '">' . $t . '<small>' . ( 'op' === $c ? 'åben' : ( 'bk' === $c ? 'booket' : 'åbn' ) ) . '</small></span>'; } ?>
+		<?php foreach ( array( '08:00' => '', '08:20' => '', '08:40' => 'op', '09:00' => 'op', '09:20' => 'bk', '09:40' => 'op', '10:00' => '', '10:20' => '', '10:40' => 'op', '11:00' => 'bk', '11:20' => 'op', '11:40' => '' ) as $t => $c ) { echo '<span class="' . $c . '">' . $t . '<small>' . ( 'op' === $c ? 'åben' : ( 'bk' === $c ? 'booket' : 'åbn' ) ) . '</small></span>'; } ?>
 		<span>...<small>til 17:30</small></span>
 	</div>
 	<a class="btn" href="<?php echo esc_url( admin_url( 'admin.php?page=nb-slots&day=' . $day ) ); ?>">Åbn den rigtige kalender</a>
