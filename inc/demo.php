@@ -47,7 +47,7 @@ add_shortcode( 'nordic_booking_gennemgang', function () {
 	<p class="lead">Patienten vælger selv en ledig tid, betaler med MobilePay eller kort og besvarer bagefter de supplerende spørgsmål. Så er tiden bekræftet. Pris: <?php echo esc_html( $price ); ?> for <?php echo esc_html( $s['product'] ); ?>.</p>
 	<div class="flow">
 		<div class="st"><h3>Vælg tid</h3><p>Kun tider, I har åbnet i kalenderen, kan vælges. Tiden låses, så to ikke kan booke den samme.</p></div>
-		<div class="st"><h3>Oplysninger</h3><p>Navn, e-mail, telefon og fødselsdato. Hele CPR-nummeret kan skrives med, men er ikke påkrævet. Accept af betingelser.</p></div>
+		<div class="st"><h3>Oplysninger</h3><p>Navn, e-mail, telefon og fødselsdato med de 4 sidste cifre (ddmmåå-xxxx). Accept af betingelser.</p></div>
 		<div class="st"><h3>Betaling</h3><p>MobilePay eller betalingskort (SumUp). Tiden holdes i 30 minutter. Afbrydes betalingen, frigives tiden.</p><span class="mail">Mail til patient: kvittering<br>Mail til <?php echo esc_html( $clinic ); ?>: ny booking</span></div>
 		<div class="st"><h3>Supplerende spørgsmål</h3><p>Samme spørgsmål som jeres DEXA-spørgeskema: højde, vægt, henvisning, graviditet, billeder, helbred, formål og samtykke.</p><span class="mail">Mail til <?php echo esc_html( $clinic ); ?>: svar modtaget<br>Påmindelse til patienten, hvis der ikke er svaret efter 4 timer</span></div>
 		<div class="st"><h3>Bekræftelse</h3><p>Når svarene er sendt, er tiden bekræftet. Lægen gennemgår svarene internt bagefter.</p><span class="mail">Mail til patient: bekræftelse med praktiske oplysninger</span></div>

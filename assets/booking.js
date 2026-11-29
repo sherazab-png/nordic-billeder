@@ -3,7 +3,7 @@
 	var R = document.getElementById('nbd');
 	if (!R || !window.NB) { return; }
 	// Trin: 1 tid, 2 oplysninger, 3 betaling, 4 supplerende spørgsmål (efter betaling).
-	function nbDob(v) { var m = /^(\d{2})(\d{2})(\d{2})(-\d{4})?$/.exec(v); if (!m) { return false; } var d = +m[1], mo = +m[2]; var x = new Date(2000, mo - 1, d); return x.getMonth() === mo - 1 && x.getDate() === d; }
+	function nbDob(v) { var m = /^(\d{2})(\d{2})(\d{2})-\d{4}$/.exec(v); if (!m) { return false; } var d = +m[1], mo = +m[2]; var x = new Date(2000, mo - 1, d); return x.getMonth() === mo - 1 && x.getDate() === d; }
 	var step = 1, sel = { slot: null, date: null, time: null }, view = new Date(), slots = {}, busy = false, ref = null, gift = '';
 	view.setDate(1);
 	var MON = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
@@ -120,7 +120,9 @@
 		if (b.id === 'nbd-back') { step--; err(''); show(); }
 	});
 	// Fødselsdato: kun tal, bindestreg indsættes automatisk efter 6 cifre (ddmmåå-xxxx).
-	q('#nbd-c').addEventListener('input', function (e) { var d = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; });
+	q('#nbd-c').addEventListener('input', function (e) { var d = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; if (nbDob(e.target.value)) { q('#nbd-c-e').hidden = true; } });
+	// Tydelig besked, hvis feltet er udfyldt forkert, når man forlader det.
+	q('#nbd-c').addEventListener('blur', function (e) { var v = e.target.value; q('#nbd-c-e').hidden = !v || nbDob(v); });
 	// Gavekort: tjek koden, før den bruges.
 	q('#nbd-gchk').addEventListener('click', function () {
 		var c = q('#nbd-g').value.trim().toUpperCase(), m = q('#nbd-gmsg');
