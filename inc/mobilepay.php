@@ -7,8 +7,9 @@
    Betalingen reserveres i appen og trækkes (capture) med det samme, så forløbet er som ved kort. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-function nb_mp_cfg( $k ) { $c = 'NORDIC_MP_' . $k; return defined( $c ) ? (string) constant( $c ) : ''; }
-function nb_mp_test() { return defined( 'NORDIC_MP_TEST' ) && NORDIC_MP_TEST; }
+function nb_mp_cfg( $k ) { $c = 'NORDIC_MP_' . $k; if ( defined( $c ) ) { return (string) constant( $c ); } $m = array( 'CLIENT_ID' => 'mp_client_id', 'CLIENT_SECRET' => 'mp_client_secret', 'SUBSCRIPTION_KEY' => 'mp_sub', 'MSN' => 'mp_msn' ); return isset( $m[ $k ] ) ? nb_keys_get( $m[ $k ] ) : ''; }
+/* Nøgler fra siden Betalingsnøgler bruger altid testmiljøet. */
+function nb_mp_test() { return ( defined( 'NORDIC_MP_TEST' ) && NORDIC_MP_TEST ) || ( ! defined( 'NORDIC_MP_CLIENT_ID' ) && '' !== nb_keys_get( 'mp_client_id' ) ); }
 function nb_mp_base() { return nb_mp_test() ? 'https://apitest.vipps.no' : 'https://api.vipps.no'; }
 function nb_mp_has_keys() { return '' !== nb_mp_cfg( 'CLIENT_ID' ) && '' !== nb_mp_cfg( 'CLIENT_SECRET' ) && '' !== nb_mp_cfg( 'SUBSCRIPTION_KEY' ) && '' !== nb_mp_cfg( 'MSN' ); }
 function nb_mp_ready() {

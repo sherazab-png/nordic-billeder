@@ -6,7 +6,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 function nb_provider() {
-	$p = defined( 'NORDIC_PAY_PROVIDER' ) ? (string) NORDIC_PAY_PROVIDER : 'stripe';
+	$p = function_exists( 'nb_keys_get' ) && '' !== nb_keys_get( 'provider' ) ? nb_keys_get( 'provider' ) : ( defined( 'NORDIC_PAY_PROVIDER' ) ? (string) NORDIC_PAY_PROVIDER : 'stripe' );
 	return in_array( $p, array( 'sumup', 'mobilepay', 'mobilepay+sumup' ), true ) ? $p : 'stripe';
 }
 /* Betalingsmåder, patienten kan vælge imellem: stripe, sumup (kort), mobilepay. */
@@ -27,9 +27,10 @@ function nb_method_picker() {
 	foreach ( $ms as $i => $m ) { $h .= '<label class="opt"><input type="radio" name="nbpm" value="' . esc_attr( $m ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( nb_method_label( $m ) ) . '</span></label>'; }
 	return $h . '</fieldset>';
 }
-function nb_su_key() { return defined( 'NORDIC_SUMUP_API_KEY' ) ? (string) NORDIC_SUMUP_API_KEY : ''; }
-function nb_su_mc() { return defined( 'NORDIC_SUMUP_MERCHANT' ) ? (string) NORDIC_SUMUP_MERCHANT : ''; }
-function nb_su_sandbox() { return defined( 'NORDIC_SUMUP_SANDBOX' ) && NORDIC_SUMUP_SANDBOX; }
+function nb_su_key() { return defined( 'NORDIC_SUMUP_API_KEY' ) ? (string) NORDIC_SUMUP_API_KEY : nb_keys_get( 'su_key' ); }
+function nb_su_mc() { return defined( 'NORDIC_SUMUP_MERCHANT' ) ? (string) NORDIC_SUMUP_MERCHANT : nb_keys_get( 'su_mc' ); }
+/* Nøgler fra siden Betalingsnøgler regnes altid som sandbox. */
+function nb_su_sandbox() { return ( defined( 'NORDIC_SUMUP_SANDBOX' ) && NORDIC_SUMUP_SANDBOX ) || ( ! defined( 'NORDIC_SUMUP_API_KEY' ) && '' !== nb_keys_get( 'su_key' ) ); }
 function nb_pay_ready() {
 	foreach ( nb_methods() as $m ) { if ( 'sumup' === $m && ! nb_su_ready() ) { return false; } if ( 'mobilepay' === $m && ! nb_mp_ready() ) { return false; } }
 	return true;
