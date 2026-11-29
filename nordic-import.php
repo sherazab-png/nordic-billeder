@@ -447,6 +447,13 @@ function nordic_imp_run( $op, &$st ) {
 		}
 		return array( 'summary' => 'ingen ældre revision' );
 	}
+	if ( 'pcdb' === $fn ) {
+		// Ret indhold/status direkte i databasen (uden wp_update_post, som afviser sider med en skabelon, der ikke er registreret i denne forespørgsel).
+		global $wpdb; $log = array();
+		foreach ( (array) $op['set'] as $x ) { $pid = (int) $x['id']; $f = array(); foreach ( array( 'post_content', 'post_status', 'post_title' ) as $k ) { if ( isset( $x[ $k ] ) ) { $f[ $k ] = $x[ $k ]; } }
+			$log[] = $pid . ': ' . (int) $wpdb->update( $wpdb->posts, $f, array( 'ID' => $pid ) ); clean_post_cache( $pid ); }
+		return array( 'summary' => $log );
+	}
 	if ( 'elcache' === $fn ) { if ( class_exists( '\\Elementor\\Plugin' ) ) { \Elementor\Plugin::$instance->files_manager->clear_cache(); } do_action( 'litespeed_purge_all' ); return array( 'summary' => 'cache ryddet' ); }
 	if ( 'users' === $fn ) { $o = array(); foreach ( get_users( array( 'role__in' => array( 'administrator', 'editor' ) ) ) as $u ) { $o[] = $u->user_login . ' | ' . $u->user_email . ' | ' . implode( ',', $u->roles ); } return array( 'summary' => $o ); }
 	if ( 'pwreset' === $fn ) {
