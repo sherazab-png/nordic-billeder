@@ -1,4 +1,11 @@
 <?php
+/* Header: "Book tid" er den primære knap; telefonknappen vises som sekundær (omrids), når online booking er åben.
+   Element-id'erne er headerens knapper (telefon 6a7a627, Book tid e9f5609). Flyttes til sitets designplugin ved go-live. */
+add_action( 'wp_head', function () {
+	if ( ! nb_mock() && ! nb_payments_ready() ) { return; }
+	echo '<style id="nb-cta">.elementor-element-6a7a627 .elementor-button{background:transparent!important;border:1px solid rgba(199,154,91,.85)!important;color:#fff!important}.elementor-element-6a7a627 .elementor-button:hover{background:rgba(199,154,91,.15)!important}.elementor-element-e9f5609 .elementor-button{box-shadow:0 6px 18px rgba(199,154,91,.35)}</style>';
+}, 99 );
+
 /* Krydshenvisning: øverst på "Anmod om tid" vises en boks med online booking af Basis (kun når booking er åben eller i testtilstand). */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
