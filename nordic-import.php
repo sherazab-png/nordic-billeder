@@ -454,6 +454,26 @@ function nordic_imp_run( $op, &$st ) {
 			$log[] = $pid . ': ' . (int) $wpdb->update( $wpdb->posts, $f, array( 'ID' => $pid ) ); clean_post_cache( $pid ); }
 		return array( 'summary' => $log );
 	}
+	if ( 'elbtn' === $fn ) {
+		// Sæt tekst og/eller link på klassiske knap-elementer: b = [[post, id, tekst|null, url|null], ...]. Backup pr. indlæg.
+		$log = array(); $by = array(); foreach ( (array) $op['b'] as $r ) { $by[ (int) $r[0] ][ $r[1] ] = $r; }
+		foreach ( $by as $pid => $want ) {
+			$raw = (string) get_post_meta( $pid, '_elementor_data', true ); $tree = json_decode( $raw, true ); $hit = 0;
+			$walk = function ( &$els ) use ( &$walk, $want, &$log, &$hit, $pid ) {
+				foreach ( $els as &$e ) {
+					if ( isset( $want[ $e['id'] ] ) ) { $w = $want[ $e['id'] ];
+						$old = ( $e['settings']['text'] ?? '?' ) . ' -> ' . ( $e['settings']['link']['url'] ?? '?' );
+						if ( null !== $w[2] ) { $e['settings']['text'] = $w[2]; }
+						if ( null !== $w[3] ) { if ( ! isset( $e['settings']['link'] ) || ! is_array( $e['settings']['link'] ) ) { $e['settings']['link'] = array(); } $e['settings']['link']['url'] = $w[3]; $e['settings']['link']['is_external'] = ''; }
+						$log[] = $pid . '/' . $e['id'] . ': ' . $old . '  =>  ' . ( $e['settings']['text'] ?? '' ) . ' -> ' . ( $e['settings']['link']['url'] ?? '' ); $hit++; }
+					if ( ! empty( $e['elements'] ) ) { $walk( $e['elements'] ); }
+				}
+			};
+			$walk( $tree );
+			if ( $hit ) { if ( ! metadata_exists( 'post', $pid, '_nordic_bk_' . $op['id'] ) ) { add_post_meta( $pid, '_nordic_bk_' . $op['id'], wp_slash( $raw ) ); } update_post_meta( $pid, '_elementor_data', wp_slash( wp_json_encode( $tree ) ) ); delete_post_meta( $pid, '_elementor_css' ); }
+		}
+		return array( 'summary' => $log );
+	}
 	if ( 'elcache' === $fn ) { if ( class_exists( '\\Elementor\\Plugin' ) ) { \Elementor\Plugin::$instance->files_manager->clear_cache(); } do_action( 'litespeed_purge_all' ); return array( 'summary' => 'cache ryddet' ); }
 	if ( 'users' === $fn ) { $o = array(); foreach ( get_users( array( 'role__in' => array( 'administrator', 'editor' ) ) ) as $u ) { $o[] = $u->user_login . ' | ' . $u->user_email . ' | ' . implode( ',', $u->roles ); } return array( 'summary' => $o ); }
 	if ( 'pwreset' === $fn ) {
