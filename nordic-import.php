@@ -436,6 +436,17 @@ function nordic_imp_run( $op, &$st ) {
 		do_action( 'litespeed_purge_all' );
 		return array( 'summary' => $o );
 	}
+	if ( 'revrestore' === $fn ) {
+		// Gendan titel og indhold fra seneste revision, der afviger fra det nuværende (fortryd en mkpage-overskrivning).
+		$pid = (int) $op['post']; $cur = get_post( $pid ); if ( ! $cur ) { return array( 'error' => 'ingen side' ); }
+		foreach ( wp_get_post_revisions( $pid ) as $rv ) {
+			if ( $rv->post_content !== $cur->post_content || $rv->post_title !== $cur->post_title ) {
+				wp_update_post( wp_slash( array( 'ID' => $pid, 'post_title' => $rv->post_title, 'post_content' => $rv->post_content ) ) );
+				return array( 'summary' => 'gendannet: ' . $rv->post_title . ' (' . strlen( $rv->post_content ) . ' tegn)' );
+			}
+		}
+		return array( 'summary' => 'ingen ældre revision' );
+	}
 	if ( 'elcache' === $fn ) { if ( class_exists( '\\Elementor\\Plugin' ) ) { \Elementor\Plugin::$instance->files_manager->clear_cache(); } do_action( 'litespeed_purge_all' ); return array( 'summary' => 'cache ryddet' ); }
 	if ( 'users' === $fn ) { $o = array(); foreach ( get_users( array( 'role__in' => array( 'administrator', 'editor' ) ) ) as $u ) { $o[] = $u->user_login . ' | ' . $u->user_email . ' | ' . implode( ',', $u->roles ); } return array( 'summary' => $o ); }
 	if ( 'pwreset' === $fn ) {
