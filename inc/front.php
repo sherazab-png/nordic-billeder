@@ -114,7 +114,7 @@ add_shortcode( 'nordic_booking', function () {
 	<div><h3>Spørg først</h3><p>Har du spørgsmål om scanningen, så ring på <?php echo esc_html( $s['phone'] ); ?> eller skriv til <?php echo esc_html( $s['clinic_email'] ); ?>, før du booker.</p></div>
 	<div><h3>Forberedelse</h3><p>Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis.</p></div>
 	<div><h3>Sundhedsforsikring?</h3><p>Online booking er for privatbetalende. Dækker din sundhedsforsikring undersøgelsen, så <a href="/anmod-om-tid/">anmod om tid</a> eller ring til os.</p></div>
-	<div><h3>Afbestilling</h3><p><?php echo esc_html( $s['cancel_text'] ); ?></p></div>
+	<div><h3>Afbestilling</h3><p><?php echo esc_html( $s['cancel_text'] ); ?></p><p><a href="<?php echo esc_url( $s['terms_url'] ); ?>" target="_blank" rel="noopener">Læs handelsbetingelserne</a></p></div>
 </div>
 </div>
 	<?php

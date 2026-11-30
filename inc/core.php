@@ -15,13 +15,13 @@ function nb_settings() {
 		'address'      => "Nordic DEXA Scan\nLaurits Olsens Vej 1, 1. sal\n2650 Hvidovre",
 		'phone'        => '77 34 00 36',
 		'cancel_text'  => 'Afbestil eller flyt senest 48 timer før din tid på tlf. 77 34 00 36 (hverdage kl. 12-13) eller info@nordicspecialhospital.dk. Ved senere afbestilling eller udeblivelse opkræves et gebyr på 500 kr.',
-		'terms_url'    => '',
-		'privacy_url'  => '',
+		'terms_url'    => 'https://nordicdexascan.dk/handelsbetingelser/',
+		'privacy_url'  => 'https://nordicspecialhospital.dk/privatlivspolitik/',
 		'page_url'     => '',
 		'gift_page_url' => '',
 	);
 	$s = wp_parse_args( (array) get_option( 'nb_settings', array() ), $d );
-	$s['price_ore'] = $d['price_ore']; $s['cancel_text'] = $d['cancel_text']; $s['address'] = str_replace( 'Olsens vej', 'Olsens Vej', (string) $s['address'] ); // Prisen styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
+	$s['price_ore'] = $d['price_ore']; $s['cancel_text'] = $d['cancel_text']; if ( ! $s['terms_url'] ) { $s['terms_url'] = $d['terms_url']; } if ( ! $s['privacy_url'] ) { $s['privacy_url'] = $d['privacy_url']; } $s['address'] = str_replace( 'Olsens vej', 'Olsens Vej', (string) $s['address'] ); // Prisen styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
 	return $s;
 }
 
