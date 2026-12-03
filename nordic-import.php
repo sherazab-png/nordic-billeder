@@ -77,7 +77,7 @@ add_action( 'wp_head', function () {
 		. "$f .ff-el-group:has(input[name=patienttype]) .ff-el-input--content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}"
 		. "$f .ff-el-group:has(input[name=patienttype]) .ff-el-form-check-label{border-radius:14px;flex-direction:column;align-items:flex-start;gap:3px;height:100%;box-sizing:border-box;padding:13px 16px;width:100%}"
 		. "$f .nsh-sub{display:block;font-size:13px;font-weight:500;line-height:1.45;opacity:.85}"
-		. "$f:has(input[name=patienttype][value=Henvist]:checked) .ff_submit_btn_wrapper{display:none}"
+		. "$f:has(input[name=patienttype][value=Henvist]:checked) .ff_submit_btn_wrapper,$f:has(input[name=patienttype]):not(:has(input[name=patienttype]:checked)) .ff_submit_btn_wrapper{display:none}"
 		. ".nsh-henv{margin:10px 0 0;font-size:13px;line-height:1.5;opacity:.85;flex-basis:100%;width:100%}.nsh-henv a{color:inherit;text-decoration:underline}";
 	$css .= (string) get_option( 'nordic_css', '' );
 	echo '<style id="nordic-tillaeg">' . $css . "</style>\n";
