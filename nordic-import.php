@@ -71,10 +71,23 @@ add_action( 'wp_head', function () {
 		. "$f .ff-el-tc{font-size:14px;color:#3A4A63}$f .ff-el-tc a{color:#183A70}"
 		. "$f .ff-btn-submit{background:#183A70!important;color:#FFFFFF!important;border:0;padding:17px 30px;border-radius:100px;font-family:Manrope;font-weight:700;font-size:15px}"
 		. "$f .ff-btn-submit:focus-visible{outline:2px solid #183A70;outline-offset:2px}"
-		. "$f .ff_submit_btn_wrapper{margin-bottom:0}";
+		. "$f .ff_submit_btn_wrapper{margin-bottom:0}"
+		. "$f .nsh-ff-info{margin:0;font-size:14.5px;line-height:1.65;color:#102A4C;background:#EEF3FA;border:1px solid #C9D7EA;border-radius:12px;padding:14px 16px}"
+		. "$f .nsh-ff-stop{margin:0;font-size:15px;line-height:1.65;color:#7A3B12;background:#FBF1E6;border:1px solid #E9C9A6;border-radius:12px;padding:14px 16px}$f .nsh-ff-stop a{color:inherit;font-weight:700}"
+		. "$f .ff-el-group:has(input[name=patienttype]) .ff-el-input--content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}"
+		. "$f .ff-el-group:has(input[name=patienttype]) .ff-el-form-check-label{border-radius:14px;flex-direction:column;align-items:flex-start;gap:3px;height:100%;box-sizing:border-box;padding:13px 16px;width:100%}"
+		. "$f .nsh-sub{display:block;font-size:13px;font-weight:500;line-height:1.45;opacity:.85}"
+		. "$f:has(input[name=patienttype][value=Henvist]:checked) .ff_submit_btn_wrapper{display:none}"
+		. ".nsh-henv{margin:10px 0 0;font-size:13px;line-height:1.5;opacity:.85;flex-basis:100%;width:100%}.nsh-henv a{color:inherit;text-decoration:underline}";
 	$css .= (string) get_option( 'nordic_css', '' );
 	echo '<style id="nordic-tillaeg">' . $css . "</style>\n";
 }, 99 );
+
+/* Kort linje under knapper til en bestemt side (fx "Henvist af egen læge? Ring ..."). Option nordic_btn_note = [href-del, html]. Ikke i sidehovedet. */
+add_action( 'wp_footer', function () {
+	$n = get_option( 'nordic_btn_note' ); if ( ! is_array( $n ) || empty( $n[0] ) ) { return; }
+	echo '<script>(function(){var h=' . wp_json_encode( (string) $n[0] ) . ',t=' . wp_json_encode( wp_kses_post( (string) $n[1] ) ) . ',seen=[];document.querySelectorAll("a[href*=\'"+h+"\']").forEach(function(a){if(!a.matches(".e-button,.elementor-button")||a.closest("header,.elementor-location-header,[data-elementor-type=header]"))return;var p=a.parentElement;if(!p||seen.indexOf(p)>-1)return;seen.push(p);var e=document.createElement("p");e.className="nsh-henv";e.innerHTML=t;if(getComputedStyle(p).display.indexOf("flex")>-1&&p.children.length>1&&!p.matches(".elementor-widget-container")){p.style.flexWrap="wrap";p.appendChild(e);}else{a.insertAdjacentElement("afterend",e);}});})();</script>' . "\n";
+}, 98 );
 
 /* Fluent Forms: afvis afsendelse, når et bestemt svar er valgt (fx henviste patienter, der skal ringe). Option nordic_ff_block = [[form_id, felt, værdi, besked], ...] */
 add_filter( 'fluentform/validation_errors', function ( $errors, $data, $form, $fields ) {
