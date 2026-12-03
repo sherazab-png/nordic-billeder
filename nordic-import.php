@@ -76,6 +76,14 @@ add_action( 'wp_head', function () {
 	echo '<style id="nordic-tillaeg">' . $css . "</style>\n";
 }, 99 );
 
+/* Fluent Forms: afvis afsendelse, når et bestemt svar er valgt (fx henviste patienter, der skal ringe). Option nordic_ff_block = [[form_id, felt, værdi, besked], ...] */
+add_filter( 'fluentform/validation_errors', function ( $errors, $data, $form, $fields ) {
+	foreach ( (array) get_option( 'nordic_ff_block', array() ) as $b ) {
+		if ( (int) $b[0] === (int) $form->id && isset( $data[ $b[1] ] ) && (string) $data[ $b[1] ] === (string) $b[2] ) { $errors[ $b[1] ] = array( (string) $b[3] ); }
+	}
+	return $errors;
+}, 10, 4 );
+
 /* Interaktive dele (risikotest og T-score), kun på sites, der har filen */
 if ( is_readable( __DIR__ . '/interaktiv.php' ) ) { require_once __DIR__ . '/interaktiv.php'; }
 
@@ -757,6 +765,28 @@ function nordic_imp_run( $op, &$st ) {
 	if ( 'options' === $fn ) {
 		foreach ( $op['options'] as $k => $v ) { update_option( $k, nordic_imp_subst( $v, $st['vars'] ) ); }
 		return array( 'summary' => array_keys( $op['options'] ) );
+	}
+	if ( 'ffget' === $fn ) {
+		// Kun læsning: formularens felter og meta (indstillinger, notifikationer).
+		global $wpdb; $id = (int) $op['form'];
+		$r = $wpdb->get_row( $wpdb->prepare( "SELECT id, title, form_fields FROM {$wpdb->prefix}fluentform_forms WHERE id=%d", $id ), ARRAY_A );
+		$m = $wpdb->get_results( $wpdb->prepare( "SELECT id, meta_key, value FROM {$wpdb->prefix}fluentform_form_meta WHERE form_id=%d", $id ), ARRAY_A );
+		return array( 'summary' => array( 'form' => $r, 'meta' => $m ) );
+	}
+	if ( 'ffput' === $fn ) {
+		// Skriv formularens felter (fields) og/eller fletning i en meta-række (meta_id + merge). Backup i option _nordic_bk_<op-id>.
+		global $wpdb; $id = (int) $op['form']; $o = array();
+		$old = $wpdb->get_var( $wpdb->prepare( "SELECT form_fields FROM {$wpdb->prefix}fluentform_forms WHERE id=%d", $id ) );
+		if ( false === get_option( '_nordic_bk_' . $op['id'] ) ) { add_option( '_nordic_bk_' . $op['id'], array( 'fields' => $old ), '', 'no' ); }
+		if ( isset( $op['fields'] ) ) { $o['fields'] = $wpdb->update( $wpdb->prefix . 'fluentform_forms', array( 'form_fields' => wp_json_encode( $op['fields'] ) ), array( 'id' => $id ) ); }
+		foreach ( (array) ( $op['meta'] ?? array() ) as $mm ) {
+			$v = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT value FROM {$wpdb->prefix}fluentform_form_meta WHERE id=%d AND form_id=%d", (int) $mm['meta_id'], $id ) ), true );
+			if ( ! is_array( $v ) ) { $o[ 'meta' . $mm['meta_id'] ] = 'ikke fundet'; continue; }
+			$v = array_replace_recursive( $v, (array) $mm['merge'] );
+			$o[ 'meta' . $mm['meta_id'] ] = $wpdb->update( $wpdb->prefix . 'fluentform_form_meta', array( 'value' => wp_json_encode( $v ) ), array( 'id' => (int) $mm['meta_id'] ) );
+		}
+		do_action( 'litespeed_purge_all' );
+		return array( 'summary' => $o );
 	}
 	if ( 'ffopt' === $fn ) {
 		// Fjern svarmuligheder i en radio/select i Fluent Forms: field = feltnavn, drop = regex på label. dry = kun vis. Backup i option _nordic_bk_<op-id>.
