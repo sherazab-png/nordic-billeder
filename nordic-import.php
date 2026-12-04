@@ -779,6 +779,20 @@ function nordic_imp_run( $op, &$st ) {
 		foreach ( $op['options'] as $k => $v ) { update_option( $k, nordic_imp_subst( $v, $st['vars'] ) ); }
 		return array( 'summary' => array_keys( $op['options'] ) );
 	}
+	if ( 'koko' === $fn ) {
+		// Kun læsning: Koko Analytics-tal for perioder [[fra, til], ...] samt top-sider for første periode.
+		global $wpdb; $t = $wpdb->prefix . 'koko_analytics_site_stats'; $pt = $wpdb->prefix . 'koko_analytics_post_stats'; $o = array();
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '$t'" ) !== $t ) { return array( 'summary' => 'ingen koko-tabel' ); }
+		foreach ( (array) $op['p'] as $i => $pp ) {
+			$o[ 'p' . $i ] = $wpdb->get_row( $wpdb->prepare( "SELECT SUM(visitors) v, SUM(pageviews) pv FROM $t WHERE date BETWEEN %s AND %s", $pp[0], $pp[1] ), ARRAY_A );
+			$o[ 'top' . $i ] = $wpdb->get_results( $wpdb->prepare( "SELECT s.id, SUM(s.pageviews) pv FROM $pt s WHERE s.date BETWEEN %s AND %s GROUP BY s.id ORDER BY pv DESC LIMIT 12", $pp[0], $pp[1] ), ARRAY_A );
+		}
+		$rt = $wpdb->prefix . 'koko_analytics_referrer_stats'; $ru = $wpdb->prefix . 'koko_analytics_referrer_urls';
+		if ( $wpdb->get_var( "SHOW TABLES LIKE '$rt'" ) === $rt ) {
+			$o['ref0'] = $wpdb->get_results( $wpdb->prepare( "SELECT u.url, SUM(r.pageviews) pv FROM $rt r JOIN $ru u ON u.id=r.id WHERE r.date BETWEEN %s AND %s GROUP BY u.url ORDER BY pv DESC LIMIT 8", $op['p'][0][0], $op['p'][0][1] ), ARRAY_A );
+		}
+		return array( 'summary' => $o );
+	}
 	if ( 'ffget' === $fn ) {
 		// Kun læsning: formularens felter og meta (indstillinger, notifikationer).
 		global $wpdb; $id = (int) $op['form'];
