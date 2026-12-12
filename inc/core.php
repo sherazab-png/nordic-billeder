@@ -52,7 +52,7 @@ function nb_activate() {
 		held_until DATETIME NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY svc_start (svc,starts_utc),
-		KEY starts_utc (starts_utc),
+		KEY st_utc (starts_utc),
 		KEY booking_id (booking_id)
 	) $c;" );
 	dbDelta( 'CREATE TABLE ' . nb_t( 'bookings' ) . " (
@@ -111,7 +111,7 @@ function nb_activate() {
 	) $c;" );
 	// Tidligere var starts_utc unik for alle tider. Nu er den kun unik pr. ydelse, så tre spor kan ligge samtidig.
 	$ix = $wpdb->get_row( 'SHOW INDEX FROM ' . nb_t( 'slots' ) . " WHERE Key_name='starts_utc'" );
-	if ( $ix && 0 === (int) $ix->Non_unique ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' DROP INDEX starts_utc, ADD KEY starts_utc (starts_utc)' ); }
+	if ( $ix && 0 === (int) $ix->Non_unique ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' DROP INDEX starts_utc' ); }
 	if ( ! $wpdb->get_row( 'SHOW INDEX FROM ' . nb_t( 'slots' ) . " WHERE Key_name='svc_start'" ) ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' ADD UNIQUE KEY svc_start (svc,starts_utc)' ); }
 	do_action( 'nb_install_tables', $c );
 	add_role( 'nb_laege', 'Læge (booking)', array( 'read' => true, 'nb_manage' => true, 'nb_view_health' => true ) );
@@ -120,14 +120,17 @@ function nb_activate() {
 	nb_key(); // Opret nøglefil hvis den mangler.
 	if ( ! wp_next_scheduled( 'nb_cron_5' ) ) { wp_schedule_event( time() + 60, 'nb_5min', 'nb_cron_5' ); }
 	if ( ! wp_next_scheduled( 'nb_cron_daily' ) ) { wp_schedule_event( time() + 300, 'daily', 'nb_cron_daily' ); }
-	// Kun på dev: testsider til de nye ydelser, så de kan prøves. På livesiderne laves de ikke automatisk.
-	if ( false !== strpos( home_url(), '//dev.' ) ) {
-		foreach ( array( 'book-reumatologi' => array( 'Book forundersøgelse (test)', 'reuma' ), 'book-osteoporose' => array( 'Book osteoporoseudredning (test)', 'osteo' ) ) as $slug => $x ) {
-			if ( ! get_page_by_path( $slug ) ) { wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $x[0], 'post_content' => '[nordic_booking svc="' . $x[1] . '"]' ) ); }
-		}
-	}
 	update_option( 'nb_db_ver', NB_VER );
 }
+
+/* Kun på dev: testsider til de nye ydelser. Oprettes på init, når WordPress er klar. */
+add_action( 'init', function () {
+	if ( false === strpos( home_url(), '//dev.' ) || get_option( 'nb_dev_pages' ) ) { return; }
+	foreach ( array( 'book-reumatologi' => array( 'Book forundersøgelse (test)', 'reuma' ), 'book-osteoporose' => array( 'Book osteoporoseudredning (test)', 'osteo' ) ) as $slug => $x ) {
+		if ( ! get_page_by_path( $slug ) ) { wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $x[0], 'post_content' => '[nordic_booking svc="' . $x[1] . '"]' ) ); }
+	}
+	update_option( 'nb_dev_pages', 1 );
+}, 20 );
 
 add_filter( 'cron_schedules', function ( $s ) { $s['nb_5min'] = array( 'interval' => 300, 'display' => 'Hvert 5. minut' ); return $s; } );
 
