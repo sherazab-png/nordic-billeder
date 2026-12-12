@@ -134,6 +134,18 @@ add_action( 'init', function () {
 	update_option( 'nb_dev_pages', 1 );
 }, 20 );
 
+/* Kun på dev, én gang: slet testbookinger og tider 19.-27. december 2026 (godkendt af Sheraz 12.12.2026). */
+add_action( 'init', function () {
+	if ( false === strpos( home_url(), '//dev.' ) || get_option( 'nb_purge_dec26' ) ) { return; }
+	global $wpdb; $B = nb_t( 'bookings' ); $S = nb_t( 'slots' ); $L = nb_t( 'log' );
+	$a = '2026-12-18 23:00:00'; $e = '2026-12-27 23:00:00';
+	$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM $B WHERE starts_utc >= %s AND starts_utc < %s", $a, $e ) ) );
+	if ( $ids ) { $in = implode( ',', $ids ); $wpdb->query( "DELETE FROM $L WHERE booking_id IN ($in)" ); $wpdb->query( "DELETE FROM $B WHERE id IN ($in)" ); }
+	$n = $wpdb->query( $wpdb->prepare( "DELETE FROM $S WHERE starts_utc >= %s AND starts_utc < %s", $a, $e ) );
+	nb_log( null, 'dev_purge', count( $ids ) . ' bookinger, ' . (int) $n . ' tider (19.-27.12)' );
+	update_option( 'nb_purge_dec26', count( $ids ) . '/' . (int) $n );
+}, 21 );
+
 add_filter( 'cron_schedules', function ( $s ) { $s['nb_5min'] = array( 'interval' => 300, 'display' => 'Hvert 5. minut' ); return $s; } );
 
 function nb_now() { return gmdate( 'Y-m-d H:i:s' ); }
