@@ -105,12 +105,18 @@ function nb_mail_confirmed( $b ) {
 	$e = function ( $t ) { return esc_html( $t ); };
 	$h = function ( $t ) { return '<p style="margin:18px 0 4px"><strong>' . esc_html( $t ) . '</strong></p>'; };
 	$p = function ( $t ) { return '<p style="margin:0 0 10px">' . $t . '</p>'; };
-	$metal = 'Mød gerne op i behageligt, løstsiddende tøj uden metaldele såsom lynlåse, metalknapper, spænder eller BH med metalbøjle. Smykker og andre metalgenstande skal fjernes inden scanningen.';
+	// Beklædningstekst godkendt af Sheraz 12.12.2026 (DEXA og Osteoporose).
+	$li = function ( $t ) { return '<li style="margin:0 0 4px">' . $t . '</li>'; };
+	$klaed = $h( 'Beklædning ved din DEXA-scanning' )
+		. $p( 'For at opnå størst mulig målepræcision anbefaler vi let, tynd beklædning uden metaldele, eksempelvis leggings, tynde pyjamasbukser, shorts og T-shirt.' )
+		. '<ul style="margin:0 0 10px;padding-left:20px">' . $li( 'Undgå jeans, kraftige tekstiler, kompressionstøj og metaldele.' ) . $li( 'Anvend eventuelt en BH uden metalbøjler og metalspænder.' ) . $li( 'Fjern smykker, ur, bælte og sko inden scanningen.' ) . '</ul>'
+		. $p( 'Beklædningen er en anbefaling, ikke et krav. Ved gentagne scanninger anbefales samme type beklædning.' )
+		. $p( 'Ønsker du at være sikker på, at scanningen udføres af en kvindelig medarbejder, bedes du kontakte os telefonisk på forhånd.' );
 	$find = 'Klinikken ligger i Hvidovre Centeret, Laurits Olsens Vej 1, Hvidovre, i lægecenteret hos ’Familielægerne’ på 1. sal. Kommer du i bil, anbefaler vi tagparkeringen bag centeret. Herfra er der nem adgang til lægecenteret.';
 	$mid = array(
-		'dexa'  => $h( 'Forberedelse' ) . $p( $metal ) . $h( 'Sådan finder du os' ) . $p( $find ) . $h( 'Din DEXA-rapport' ) . $p( 'Din rapport vil være klar til download senest 24 timer efter dit besøg. Bemærk, at en samtale med en speciallæge om resultaterne ikke er inkluderet i din aftale.' ),
+		'dexa'  => $klaed . $h( 'Sådan finder du os' ) . $p( $find ) . $h( 'Din DEXA-rapport' ) . $p( 'Din rapport vil være klar til download senest 24 timer efter dit besøg. Bemærk, at en samtale med en speciallæge om resultaterne ikke er inkluderet i din aftale.' ),
 		'reuma' => $h( 'Forberedelse' ) . $p( 'Medbring gerne en liste over den medicin, du tager, og svar fra tidligere undersøgelser, hvis du har dem.' ) . $h( 'Sådan finder du os' ) . $p( $find ),
-		'osteo' => $h( 'Forberedelse' ) . $p( $metal ) . $h( 'Sådan finder du os' ) . $p( $find ) . $h( 'Din udredning' ) . $p( 'Udredningen omfatter en DEXA-scanning af hofte og ryg, blodprøver, der kan vise en bagvedliggende årsag, og en beregning af din brudrisiko med FRAX. Speciallægen gennemgår resultaterne med dig, og du får en skriftlig rapport.' ),
+		'osteo' => $klaed . $h( 'Sådan finder du os' ) . $p( $find ) . $h( 'Din udredning' ) . $p( 'Udredningen omfatter en DEXA-scanning af hofte og ryg, blodprøver, der kan vise en bagvedliggende årsag, og en beregning af din brudrisiko med FRAX. Speciallægen gennemgår resultaterne med dig, og du får en skriftlig rapport.' ),
 	);
 	$body = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2a3a;max-width:600px">'
 		. $p( 'Hej ' . $e( $b->name ) )

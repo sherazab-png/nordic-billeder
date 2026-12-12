@@ -18,7 +18,7 @@ function nb_front_cfg( $svc ) {
 			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår.',
 			'refund' => 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.',
 			'dur' => 'Selve scanningen tager ca. 10 minutter',
-			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis.',
+			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, tynd beklædning uden metaldele, fx leggings, shorts og T-shirt, og medbring dit sygesikringsbevis. Du får en samlet vejledning i din bekræftelse.',
 			'service' => 'DEXA-scanning (kropssammensætning)',
 		),
 		'reuma' => array(
