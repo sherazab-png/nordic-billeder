@@ -42,7 +42,12 @@ function nb_do_action( $b, $act, $amt = null ) {
 	if ( 'approve' === $act && ! $b->visit_at ) { return 'Kan ikke markeres: de supplerende spørgsmål er ikke besvaret endnu.'; }
 	if ( 'approve' === $act ) {
 		$nb = nb_transition( $b, array( 'paid' ), 'approved', array( 'decided_at' => nb_now(), 'decided_by' => get_current_user_id() ) );
-		$msg = $nb ? 'Markeret som gennemgået. Patienten har allerede fået sin bekræftelse.' : 'Kunne ikke markere (status er ændret).';
+		if ( $nb ) {
+			// Har patienten ikke fået bekræftelsen (fx fordi svarene krævede opfølgning), sendes den nu.
+			global $wpdb;
+			$sent = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='mail_ok' AND detail='confirmed'", $id ) );
+			$msg = $sent ? 'Markeret som gennemgået. Patienten har allerede fået sin bekræftelse.' : ( nb_mail_confirmed( $nb ) ? 'Markeret som gennemgået. Bekræftelsen er sendt til patienten.' : 'Markeret som gennemgået, men bekræftelsen kunne ikke sendes. Prøv "Send e-mail igen".' );
+		} else { $msg = 'Kunne ikke markere (status er ændret).'; }
 	} elseif ( 'reject' === $act ) {
 		$nb = nb_transition( $b, array( 'paid' ), 'rejected', array( 'decided_at' => nb_now(), 'decided_by' => get_current_user_id() ) );
 		if ( $nb ) {

@@ -93,12 +93,6 @@ function nb_mail_clinic_answers( $b ) {
 	nb_log( $b->id, $ok ? 'mail_ok' : 'mail_fejl', 'klinik svar' );
 	return $ok;
 }
-function nb_mail_approved( $b ) {
-	$s = nb_settings();
-	return nb_send( $b, 'approved', $b->email, 'Bekræftelse: DEXA-scanning ' . nb_human( $b->starts_utc ),
-		"Hej " . $b->name . "\n\nDin scanning er godkendt, og din tid er bekræftet:\n\n" . nb_human( $b->starts_utc ) . "\n" . $s['address'] . "\n\nForberedelse: der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis. Selve scanningen tager ca. 10 minutter.\n\nDu får din skriftlige rapport inden for 24 timer.\n\nAfbestilling: " . $s['cancel_text'] . "\n\nBookingnummer: " . $b->ref . nb_sig( $b ) );
-}
-/* Bekræftelse til patienten, så snart de supplerende spørgsmål er besvaret (lægens gennemgang sker internt bagefter). */
 function nb_mail_confirmed( $b ) {
 	$s = nb_settings(); $sv = nb_bsvc( $b );
 	// DEXA-teksten er godkendt af ejeren 29.11.2026. Reumatologi og Osteoporose bygger på samme skabelon. HTML-mail, så overskrifterne står med fed.
@@ -156,7 +150,7 @@ function nb_mail_resend( $b ) {
 	$kind = preg_replace( '/^(ok|fejl):/', '', (string) $b->mail_state );
 	switch ( $kind ) {
 		case 'paid': return nb_mail_paid( $b );
-		case 'approved': return nb_mail_approved( $b );
+		case 'approved': return nb_mail_confirmed( $b ); // gammel mailtype, nu samme som bekræftelsen
 		case 'rejected': return nb_mail_rejected( $b );
 		case 'cancelled': return nb_mail_cancelled( $b, (int) $b->refunded );
 		case 'conflict': return nb_mail_conflict( $b );
