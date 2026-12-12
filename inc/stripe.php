@@ -50,7 +50,7 @@ function nb_create_checkout( $b, $return_url ) {
 		'expires_at'          => time() + max( 30, (int) $s['hold_min'] ) * 60 + 5,
 		'success_url'         => add_query_arg( array( 'nb' => 'ok', 'ref' => $b->ref ), $return_url ),
 		'cancel_url'          => add_query_arg( array( 'nb' => 'cancel', 'ref' => $b->ref ), $return_url ),
-		'line_items'          => array( array( 'quantity' => 1, 'price_data' => array( 'currency' => $s['currency'], 'unit_amount' => (int) $s['price_ore'], 'product_data' => array( 'name' => $s['product'] ) ) ) ),
+		'line_items'          => array( array( 'quantity' => 1, 'price_data' => array( 'currency' => $s['currency'], 'unit_amount' => (int) $b->amount, 'product_data' => array( 'name' => nb_bsvc( $b )['label'] ) ) ) ),
 		// Kun booking-referencen sendes. Ingen helbredsoplysninger, intet navn.
 		'metadata'            => array( 'nb_ref' => $b->ref ),
 		'payment_intent_data' => array( 'metadata' => array( 'nb_ref' => $b->ref ), 'receipt_email' => $b->email ),

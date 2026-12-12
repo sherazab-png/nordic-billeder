@@ -33,7 +33,7 @@ function nb_rest_slots( WP_REST_Request $r ) {
 	$from = (string) $r->get_param( 'from' ); $to = (string) $r->get_param( 'to' );
 	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) ) { return nb_err( 'nb_bad', 'Ugyldig dato', 400 ); }
 	if ( strtotime( $to ) - strtotime( $from ) > 62 * DAY_IN_SECONDS ) { return nb_err( 'nb_bad', 'For langt interval', 400 ); }
-	return array( 'slots' => nb_free_slots( $from, $to ), 'ready' => nb_payments_ready() );
+	return array( 'slots' => nb_free_slots( $from, $to, sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa' ), 'ready' => nb_payments_ready() );
 }
 
 function nb_rate_ok() {
@@ -64,11 +64,14 @@ function nb_rest_hold( WP_REST_Request $r ) {
 	if ( ! $page || ! has_shortcode( (string) get_post_field( 'post_content', $page ), 'nordic_booking' ) ) { return nb_err( 'nb_val', 'Ugyldig side.', 400 ); }
 	$slot = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . nb_t( 'slots' ) . ' WHERE id=%d', (int) ( $p['slot_id'] ?? 0 ) ) );
 	if ( ! $slot ) { return nb_err( 'nb_slot', 'Tiden findes ikke længere. Vælg en anden tid.', 409 ); }
+	if ( ( $slot->svc ?? 'dexa' ) !== nb_page_svc( $page ) ) { return nb_err( 'nb_slot', 'Tiden hører ikke til denne side. Vælg en anden tid.', 409 ); }
+	$sv = nb_svc( $slot->svc ?? 'dexa' );
+	if ( '' !== trim( (string) ( $p['gift'] ?? '' ) ) && 'dexa' !== $sv['key'] ) { return nb_err( 'nb_gift', 'Gavekort kan kun bruges til DEXA-scanning.', 422 ); }
 
 	if ( ! nb_key() ) { nb_log( null, 'crypto_error', 'nøgle mangler' ); return nb_err( 'nb_off', 'Online booking er midlertidigt lukket. Ring til os.', 503 ); }
 	$s = nb_settings(); $now = nb_now();
 	$ref = wp_generate_password( 24, false, false );
-	$wpdb->insert( nb_t( 'bookings' ), array( 'ref' => $ref, 'slot_id' => $slot->id, 'starts_utc' => $slot->starts_utc, 'status' => 'hold', 'name' => $name, 'email' => $email, 'phone' => $phone, 'cpr' => nb_encrypt( array( 'cpr' => $cpr ) ), 'amount' => (int) $s['price_ore'], 'currency' => $s['currency'], 'created_at' => $now, 'updated_at' => $now ) );
+	$wpdb->insert( nb_t( 'bookings' ), array( 'ref' => $ref, 'slot_id' => $slot->id, 'svc' => $sv['key'], 'starts_utc' => $slot->starts_utc, 'status' => 'hold', 'name' => $name, 'email' => $email, 'phone' => $phone, 'cpr' => nb_encrypt( array( 'cpr' => $cpr ) ), 'amount' => (int) $sv['price_ore'], 'currency' => $s['currency'], 'created_at' => $now, 'updated_at' => $now ) );
 	$bid = (int) $wpdb->insert_id;
 	if ( ! $bid ) { return nb_err( 'nb_db', 'Teknisk fejl. Prøv igen, eller ring til os.', 500 ); }
 	$held = gmdate( 'Y-m-d H:i:s', time() + max( 30, (int) $s['hold_min'] ) * 60 );
@@ -101,7 +104,7 @@ function nb_rest_hold( WP_REST_Request $r ) {
 function nb_rest_status( WP_REST_Request $r ) {
 	$b = nb_get( 'ref', (string) $r->get_param( 'ref' ) );
 	if ( ! $b ) { return nb_err( 'nb_nf', 'Ukendt booking', 404 ); }
-	return array( 'status' => $b->status, 'label' => nb_status_label( $b->status ), 'when' => nb_human( $b->starts_utc ), 'visit' => (bool) $b->visit_at );
+	return array( 'status' => $b->status, 'label' => nb_status_label( $b->status ), 'when' => nb_human( $b->starts_utc ), 'visit' => (bool) $b->visit_at, 'needs_visit' => (bool) nb_bsvc( $b )['visit'], 'svc' => nb_bsvc( $b )['key'] );
 }
 
 /* Visitation efter betaling. Bookingnummeret (24 tegn, kun i patientens link) giver adgang, og kun én gang. */

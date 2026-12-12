@@ -58,7 +58,7 @@ function nb_mm_box( $b ) {
 	echo '<h2>MultiMed</h2><p>Status: <b>' . esc_html( nb_mm_label( $s ) ) . '</b>' . ( $b->mm_at ? ' (oprettet ' . esc_html( nb_local( $b->mm_at, 'd.m.Y H:i' ) ) . ( $b->mm_del_at ? ', fjernet ' . esc_html( nb_local( $b->mm_del_at, 'd.m.Y H:i' ) ) : '' ) . ')' : '' ) . '</p>';
 	if ( 'add' === $s || 'ok' === $s ) {
 		$cpr = ''; if ( current_user_can( 'nb_view_health' ) ) { $c = nb_decrypt( $b->cpr ); $cpr = isset( $c['cpr'] ) ? ', CPR-nr. ' . $c['cpr'] : ''; }
-		$txt = nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - DEXA Basis (online booking ' . $b->ref . ")\n" . $b->name . $cpr . ', tlf. ' . $b->phone . ', ' . $b->email;
+		$txt = nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - ' . nb_bsvc( $b )['mm'] . ' (online booking ' . $b->ref . ")\n" . $b->name . $cpr . ', tlf. ' . $b->phone . ', ' . $b->email;
 		echo '<textarea readonly rows="2" class="large-text code" onclick="this.select()" style="max-width:780px">' . esc_textarea( $txt ) . '</textarea>';
 		if ( ! current_user_can( 'nb_view_health' ) ) { echo '<p class="description">CPR-nummeret kan kun ses af lægen.</p>'; }
 	}
@@ -84,17 +84,17 @@ function nb_mm_list() {
 
 /* ---------- Tider som månedskalender ---------- */
 function nb_day_bounds( $day ) { $a = new DateTime( $day . ' 00:00', nb_tz() ); $a->setTimezone( new DateTimeZone( 'UTC' ) ); $e = clone $a; $e->modify( '+1 day' ); return array( $a->format( 'Y-m-d H:i:s' ), $e->format( 'Y-m-d H:i:s' ) ); }
-function nb_open_range( $day, $t1, $t2, $step ) {
-	global $wpdb; $n = 0;
+function nb_open_range( $day, $t1, $t2, $step, $svc = 'dexa' ) {
+	global $wpdb; $n = 0; $svc = nb_svc( $svc )['key'];
 	$a = new DateTime( $day . ' ' . $t1, nb_tz() ); $e = new DateTime( $day . ' ' . $t2, nb_tz() );
 	for ( ; $a < $e; $a->modify( '+' . $step . ' minutes' ) ) {
 		$u = clone $a; $u->setTimezone( new DateTimeZone( 'UTC' ) );
-		// Spring over, hvis tiden overlapper en anden tid (fx 10:10, når 10:00-10:20 findes), så der ikke kan dobbeltbookes.
+		// Spring over, hvis tiden overlapper en anden aktiv tid i samme ydelse, så der ikke kan dobbeltbookes.
 		$st = $u->format( 'Y-m-d H:i:s' );
-		$clash = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . nb_t( 'slots' ) . ' WHERE starts_utc <> %s AND starts_utc < DATE_ADD(%s, INTERVAL %d MINUTE) AND DATE_ADD(starts_utc, INTERVAL dur_min MINUTE) > %s', $st, $st, $step, $st ) );
+		$clash = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . nb_t( 'slots' ) . " WHERE svc=%s AND starts_utc <> %s AND starts_utc < DATE_ADD(%s, INTERVAL %d MINUTE) AND DATE_ADD(starts_utc, INTERVAL dur_min MINUTE) > %s AND (status='open' OR booking_id IS NOT NULL)", $svc, $st, $st, $step, $st ) );
 		if ( $clash ) { continue; }
-		$ins = (int) $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . nb_t( 'slots' ) . " (starts_utc, dur_min, status) VALUES (%s, %d, 'open')", $st, $step ) );
-		if ( ! $ins ) { $ins = (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'slots' ) . " SET status='open' WHERE starts_utc=%s AND status='closed' AND booking_id IS NULL", $u->format( 'Y-m-d H:i:s' ) ) ); }
+		$ins = (int) $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO ' . nb_t( 'slots' ) . " (svc, starts_utc, dur_min, status) VALUES (%s, %s, %d, 'open')", $svc, $st, $step ) );
+		if ( ! $ins ) { $ins = (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'slots' ) . " SET status='open', dur_min=%d WHERE svc=%s AND starts_utc=%s AND status='closed' AND booking_id IS NULL", $step, $svc, $st ) ); }
 		$n += $ins;
 	}
 	return $n;
@@ -120,18 +120,18 @@ function nb_admin_slots() {
 			$n = nb_open_range( $day, $_POST['single'], $e, $iv ); nb_log( null, 'slots_add', $n . ' tid ' . $day . ' ' . $_POST['single'] );
 			$msg = $n ? 'Tiden kl. ' . $_POST['single'] . ' er åbnet.' : 'Tiden kl. ' . $_POST['single'] . ' kunne ikke åbnes, fordi den overlapper en anden tid.';
 		}
-		if ( isset( $_POST['toggle'] ) ) { $wpdb->query( $wpdb->prepare( "UPDATE $T SET status=IF(status='open','closed','open') WHERE id=%d AND booking_id IS NULL", (int) $_POST['toggle'] ) ); $msg = 'Tid ændret.'; }
-		if ( isset( $_POST['closeday'] ) && $day ) { list( $a, $e ) = nb_day_bounds( $day ); $n = $wpdb->query( $wpdb->prepare( "UPDATE $T SET status='closed' WHERE booking_id IS NULL AND status='open' AND starts_utc >= %s AND starts_utc < %s", $a, $e ) ); nb_log( null, 'slots_close', $day . ': ' . (int) $n ); $msg = (int) $n . ' ledige tider lukket.'; }
-		if ( isset( $_POST['delday'] ) && $day ) { list( $a, $e ) = nb_day_bounds( $day ); $n = $wpdb->query( $wpdb->prepare( "DELETE FROM $T WHERE booking_id IS NULL AND starts_utc >= %s AND starts_utc < %s AND id NOT IN (SELECT slot_id FROM " . nb_t( 'bookings' ) . ')', $a, $e ) ); nb_log( null, 'slots_del', $day . ': ' . (int) $n ); $msg = (int) $n . ' ledige tider slettet.'; }
+		if ( isset( $_POST['toggle'] ) ) { $wpdb->query( $wpdb->prepare( "UPDATE $T SET status=IF(status='open','closed','open') WHERE svc='dexa' AND id=%d AND booking_id IS NULL", (int) $_POST['toggle'] ) ); $msg = 'Tid ændret.'; }
+		if ( isset( $_POST['closeday'] ) && $day ) { list( $a, $e ) = nb_day_bounds( $day ); $n = $wpdb->query( $wpdb->prepare( "UPDATE $T SET status='closed' WHERE svc='dexa' AND booking_id IS NULL AND status='open' AND starts_utc >= %s AND starts_utc < %s", $a, $e ) ); nb_log( null, 'slots_close', $day . ': ' . (int) $n ); $msg = (int) $n . ' ledige tider lukket.'; }
+		if ( isset( $_POST['delday'] ) && $day ) { list( $a, $e ) = nb_day_bounds( $day ); $n = $wpdb->query( $wpdb->prepare( "DELETE FROM $T WHERE svc='dexa' AND booking_id IS NULL AND starts_utc >= %s AND starts_utc < %s AND id NOT IN (SELECT slot_id FROM " . nb_t( 'bookings' ) . ')', $a, $e ) ); nb_log( null, 'slots_del', $day . ': ' . (int) $n ); $msg = (int) $n . ' ledige tider slettet.'; }
 		if ( isset( $_POST['copyweek'] ) && $day ) {
 			// Kopiér åbne og bookede tider fra ugen med den valgte dag til de næste N uger (samme ugedag og klokkeslæt).
 			$w = max( 1, min( 12, (int) $_POST['weeks'] ) ); $mon = new DateTime( $day, nb_tz() ); $mon->modify( 'monday this week' );
 			$sun = clone $mon; $sun->modify( '+7 days' ); $n = 0;
 			list( $a ) = nb_day_bounds( $mon->format( 'Y-m-d' ) ); list( $e ) = nb_day_bounds( $sun->format( 'Y-m-d' ) );
-			foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT starts_utc, dur_min FROM $T WHERE starts_utc >= %s AND starts_utc < %s AND (status='open' OR booking_id IS NOT NULL)", $a, $e ) ) as $r ) {
+			foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT starts_utc, dur_min FROM $T WHERE svc='dexa' AND starts_utc >= %s AND starts_utc < %s AND (status='open' OR booking_id IS NOT NULL)", $a, $e ) ) as $r ) {
 				for ( $i = 1; $i <= $w; $i++ ) {
 					$l = new DateTime( $r->starts_utc, new DateTimeZone( 'UTC' ) ); $l->setTimezone( nb_tz() ); $l->modify( '+' . ( 7 * $i ) . ' days' ); $l->setTimezone( new DateTimeZone( 'UTC' ) );
-					$n += (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $T (starts_utc, dur_min, status) VALUES (%s, %d, 'open')", $l->format( 'Y-m-d H:i:s' ), (int) $r->dur_min ) );
+					$n += (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $T (svc, starts_utc, dur_min, status) VALUES ('dexa', %s, %d, 'open')", $l->format( 'Y-m-d H:i:s' ), (int) $r->dur_min ) );
 				}
 			}
 			nb_log( null, 'slots_copy', 'uge ' . $mon->format( 'd.m.Y' ) . ' x' . $w . ': ' . $n ); $msg = $n . ' tider kopieret til de næste ' . $w . ' uger.';
@@ -148,7 +148,7 @@ function nb_admin_slots() {
 	echo '<h2><a class="button" href="' . esc_url( $base . '&m=' . $prev ) . '">&lsaquo;</a> ' . esc_html( ucfirst( $mn[ (int) $first->format( 'n' ) ] ) . ' ' . $first->format( 'Y' ) ) . ' <a class="button" href="' . esc_url( $base . '&m=' . $next ) . '">&rsaquo;</a></h2>';
 	list( $ma ) = nb_day_bounds( $first->format( 'Y-m-d' ) ); list( $me ) = nb_day_bounds( ( clone $first )->modify( '+1 month' )->format( 'Y-m-d' ) );
 	$cnt = array();
-	foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT starts_utc, status, booking_id FROM $T WHERE starts_utc >= %s AND starts_utc < %s", $ma, $me ) ) as $r ) {
+	foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT starts_utc, status, booking_id FROM $T WHERE svc='dexa' AND starts_utc >= %s AND starts_utc < %s", $ma, $me ) ) as $r ) {
 		$d = nb_local( $r->starts_utc, 'Y-m-d' ); $cnt[ $d ] = $cnt[ $d ] ?? array( 0, 0, 0 );
 		if ( $r->booking_id ) { $cnt[ $d ][1]++; } elseif ( 'open' === $r->status ) { $cnt[ $d ][0]++; } else { $cnt[ $d ][2]++; }
 	}
@@ -170,7 +170,7 @@ function nb_admin_slots() {
 		echo '<form method="post" action="' . $act . '" style="margin-bottom:10px">'; wp_nonce_field( 'nb_slots' );
 		echo '<b>Åbn mange tider på én gang:</b> kl. <input type="time" name="t1" value="' . NB_DAY_FIRST . '" min="06:00" max="20:00" required> - <input type="time" name="t2" value="' . NB_DAY_LAST . '" min="06:00" max="21:00" required> hvert <input type="number" name="step" value="' . nb_iv() . '" min="10" max="120" style="width:60px"> min. <button class="button button-primary" name="open" value="1">Åbn</button> <span class="description">Sidste tid starter før sluttidspunktet. Enkelttider åbnes nedenfor.</span></form>';
 		list( $a, $e ) = nb_day_bounds( $day );
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT s.*, b.status AS bst, b.name FROM $T s LEFT JOIN " . nb_t( 'bookings' ) . ' b ON b.id=s.booking_id WHERE s.starts_utc >= %s AND s.starts_utc < %s ORDER BY s.starts_utc', $a, $e ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT s.*, b.status AS bst, b.name FROM $T s LEFT JOIN " . nb_t( 'bookings' ) . ' b ON b.id=s.booking_id WHERE s.svc=\'dexa\' AND s.starts_utc >= %s AND s.starts_utc < %s ORDER BY s.starts_utc', $a, $e ) );
 		// Enkelttider: hele døgnet fra 08:00 til 17:30 i det valgte interval. Klik åbner eller lukker én tid.
 		$iv = nb_iv(); $by = array(); foreach ( $rows as $r ) { $by[ nb_local( $r->starts_utc, 'H:i' ) ] = $r; }
 		echo '<h3 style="margin-bottom:4px">Enkelttider kl. ' . NB_DAY_FIRST . ' - ' . NB_DAY_LAST . '</h3><p class="description" style="margin-top:0">Grå = ikke åben. Grøn = åben for online booking. Blå = booket. Klik på en tid for at åbne eller lukke den. Interval: ';

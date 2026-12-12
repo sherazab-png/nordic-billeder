@@ -25,6 +25,17 @@ function nb_settings() {
 	return $s;
 }
 
+/* Ydelser, der kan bookes online. Pris i øre, varighed i minutter. Farven bruges i ugeplanen. */
+function nb_services() {
+	return array(
+		'dexa'  => array( 'label' => 'Basis helkrops-DEXA', 'short' => 'DEXA', 'price_ore' => 99900, 'dur' => 20, 'color' => array( '#d1f0d8', '#4ab866', '#0a4b1e', '#2e8b4a' ), 'clinic' => 'Nordic DEXA Scan', 'visit' => true, 'subj' => 'DEXA-scanning', 'mm' => 'DEXA Basis' ),
+		'reuma' => array( 'label' => 'Forundersøgelse (reumatologi eller idrætsmedicin)', 'short' => 'Reumatologi', 'price_ore' => 300000, 'dur' => 40, 'color' => array( '#e6defd', '#7a5af5', '#2d1a7a', '#6247d6' ), 'clinic' => 'Nordic Reumatologi', 'visit' => false, 'subj' => 'forundersøgelse hos Nordic Reumatologi', 'mm' => 'Forundersøgelse reumatologi' ),
+		'osteo' => array( 'label' => 'Osteoporoseudredning', 'short' => 'Osteoporose', 'price_ore' => 399900, 'dur' => 40, 'color' => array( '#ffe6c7', '#e08a1e', '#6b3a00', '#c46f0a' ), 'clinic' => 'Nordic Osteoporose', 'visit' => false, 'subj' => 'osteoporoseudredning hos Nordic Osteoporose', 'mm' => 'Osteoporoseudredning' ),
+	);
+}
+function nb_svc( $k = 'dexa' ) { $a = nb_services(); return ( $a[ $k ] ?? $a['dexa'] ) + array( 'key' => isset( $a[ $k ] ) ? $k : 'dexa' ); }
+function nb_bsvc( $b ) { return nb_svc( ( is_object( $b ) && ! empty( $b->svc ) ) ? $b->svc : 'dexa' ); }
+
 function nb_t( $name ) { global $wpdb; return $wpdb->prefix . 'nb_' . $name; }
 
 function nb_activate() {
@@ -33,19 +44,22 @@ function nb_activate() {
 	$c = $wpdb->get_charset_collate();
 	dbDelta( 'CREATE TABLE ' . nb_t( 'slots' ) . " (
 		id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+		svc VARCHAR(10) NOT NULL DEFAULT 'dexa',
 		starts_utc DATETIME NOT NULL,
 		dur_min SMALLINT UNSIGNED NOT NULL DEFAULT 20,
 		status VARCHAR(10) NOT NULL DEFAULT 'open',
 		booking_id BIGINT UNSIGNED NULL,
 		held_until DATETIME NULL,
 		PRIMARY KEY  (id),
-		UNIQUE KEY starts_utc (starts_utc),
+		UNIQUE KEY svc_start (svc,starts_utc),
+		KEY starts_utc (starts_utc),
 		KEY booking_id (booking_id)
 	) $c;" );
 	dbDelta( 'CREATE TABLE ' . nb_t( 'bookings' ) . " (
 		id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 		ref CHAR(24) NOT NULL,
 		slot_id BIGINT UNSIGNED NOT NULL,
+		svc VARCHAR(10) NOT NULL DEFAULT 'dexa',
 		starts_utc DATETIME NOT NULL,
 		status VARCHAR(20) NOT NULL DEFAULT 'hold',
 		name VARCHAR(190) NOT NULL,
@@ -95,6 +109,10 @@ function nb_activate() {
 		PRIMARY KEY  (id),
 		KEY booking_id (booking_id)
 	) $c;" );
+	// Tidligere var starts_utc unik for alle tider. Nu er den kun unik pr. ydelse, så tre spor kan ligge samtidig.
+	$ix = $wpdb->get_row( 'SHOW INDEX FROM ' . nb_t( 'slots' ) . " WHERE Key_name='starts_utc'" );
+	if ( $ix && 0 === (int) $ix->Non_unique ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' DROP INDEX starts_utc, ADD KEY starts_utc (starts_utc)' ); }
+	if ( ! $wpdb->get_row( 'SHOW INDEX FROM ' . nb_t( 'slots' ) . " WHERE Key_name='svc_start'" ) ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' ADD UNIQUE KEY svc_start (svc,starts_utc)' ); }
 	do_action( 'nb_install_tables', $c );
 	add_role( 'nb_laege', 'Læge (booking)', array( 'read' => true, 'nb_manage' => true, 'nb_view_health' => true ) );
 	$admin = get_role( 'administrator' );
@@ -102,6 +120,12 @@ function nb_activate() {
 	nb_key(); // Opret nøglefil hvis den mangler.
 	if ( ! wp_next_scheduled( 'nb_cron_5' ) ) { wp_schedule_event( time() + 60, 'nb_5min', 'nb_cron_5' ); }
 	if ( ! wp_next_scheduled( 'nb_cron_daily' ) ) { wp_schedule_event( time() + 300, 'daily', 'nb_cron_daily' ); }
+	// Kun på dev: testsider til de nye ydelser, så de kan prøves. På livesiderne laves de ikke automatisk.
+	if ( false !== strpos( home_url(), '//dev.' ) ) {
+		foreach ( array( 'book-reumatologi' => array( 'Book forundersøgelse (test)', 'reuma' ), 'book-osteoporose' => array( 'Book osteoporoseudredning (test)', 'osteo' ) ) as $slug => $x ) {
+			if ( ! get_page_by_path( $slug ) ) { wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => $x[0], 'post_content' => '[nordic_booking svc="' . $x[1] . '"]' ) ); }
+		}
+	}
 	update_option( 'nb_db_ver', NB_VER );
 }
 
@@ -151,18 +175,18 @@ function nb_human( $utc ) {
 }
 
 /* Ledige tider i et datointerval (lokal dato). */
-function nb_free_slots( $from, $to ) {
+function nb_free_slots( $from, $to, $svc = 'dexa' ) {
 	global $wpdb; $s = nb_settings();
 	$a = new DateTime( $from . ' 00:00', nb_tz() ); $a->setTimezone( new DateTimeZone( 'UTC' ) );
 	$b = new DateTime( $to . ' 23:59:59', nb_tz() ); $b->setTimezone( new DateTimeZone( 'UTC' ) );
 	$min = gmdate( 'Y-m-d H:i:s', time() + (int) $s['lead_hours'] * 3600 );
-	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, starts_utc FROM ' . nb_t( 'slots' ) . " WHERE status='open' AND booking_id IS NULL AND starts_utc BETWEEN %s AND %s AND starts_utc > %s ORDER BY starts_utc", $a->format( 'Y-m-d H:i:s' ), $b->format( 'Y-m-d H:i:s' ), $min ), ARRAY_A );
+	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, starts_utc FROM ' . nb_t( 'slots' ) .  " WHERE svc=%s AND status='open' AND booking_id IS NULL AND starts_utc BETWEEN %s AND %s AND starts_utc > %s ORDER BY starts_utc", nb_svc( $svc )['key'], $a->format( 'Y-m-d H:i:s' ), $b->format( 'Y-m-d H:i:s' ), $min ), ARRAY_A );
 	return array_map( function ( $r ) { return array( 'id' => (int) $r['id'], 'date' => nb_local( $r['starts_utc'], 'Y-m-d' ), 'time' => nb_local( $r['starts_utc'], 'H:i' ) ); }, $rows );
 }
 
 /* Første ledige tid de næste 60 dage, som tekst ("søndag 6. december kl. 08.00"), eller '' hvis ingen. */
-function nb_next_slot_label() {
-	$f = nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS, nb_tz() ) );
+function nb_next_slot_label( $svc = 'dexa' ) {
+	$f = nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS, nb_tz() ), $svc );
 	if ( ! $f ) { return ''; }
 	$d = new DateTime( $f[0]['date'] . ' ' . $f[0]['time'], nb_tz() );
 	return wp_date( 'l j. F', $d->getTimestamp(), nb_tz() ) . ' kl. ' . str_replace( ':', '.', $f[0]['time'] );
@@ -232,7 +256,8 @@ function nb_mark_paid( $b, $session ) {
 		// Kvitteringslink fra Stripe til klinikmailen.
 		$pi_obj = $pi ? nb_stripe( 'GET', 'payment_intents/' . rawurlencode( $pi ), array( 'expand' => array( 'latest_charge' ) ) ) : null;
 		if ( is_array( $pi_obj ) && ! empty( $pi_obj['latest_charge']['receipt_url'] ) ) { $GLOBALS['wpdb']->update( nb_t( 'bookings' ), array( 'receipt_url' => substr( $pi_obj['latest_charge']['receipt_url'], 0, 500 ) ), array( 'id' => $nb->id ) ); $nb = nb_get( 'id', $nb->id ); }
-		nb_mail_paid( $nb );
+		// Ydelser uden supplerende spørgsmål (Reumatologi, Osteoporose) får bekræftelsen med det samme.
+		if ( nb_bsvc( $nb )['visit'] ) { nb_mail_paid( $nb ); } else { nb_mail_confirmed( $nb ); }
 		// Klinikken får altid en mail ved hver ny betalt booking. Svarene på de supplerende spørgsmål sendes bagefter i en særskilt mail.
 		nb_mail_clinic_new( $nb );
 	}
@@ -270,6 +295,7 @@ function nb_remind() {
 	global $wpdb;
 	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . nb_t( 'bookings' ) . " WHERE status='paid' AND visit_at IS NULL AND reminded_at IS NULL AND starts_utc > %s AND ( paid_at < %s OR ( starts_utc < %s AND paid_at < %s ) ) LIMIT 20", nb_now(), gmdate( 'Y-m-d H:i:s', time() - 4 * HOUR_IN_SECONDS ), gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ), gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ) );
 	foreach ( $rows as $b ) {
+		if ( ! nb_bsvc( $b )['visit'] ) { continue; }
 		if ( 1 !== (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'bookings' ) . ' SET reminded_at=%s WHERE id=%d AND reminded_at IS NULL', nb_now(), $b->id ) ) ) { continue; }
 		nb_mail_reminder( $b );
 		// Klinikken får bookingen nu, så tiden kan sættes i kalenderen, selv om svarene mangler.

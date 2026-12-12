@@ -2,6 +2,51 @@
 /* Bookingsiden: shortcode [nordic_booking]. Siden caches aldrig. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+/* Hvilken ydelse en bookingside er til: [nordic_booking svc="reuma"]. Uden svc = DEXA. */
+function nb_page_svc( $page_id ) {
+	$c = (string) get_post_field( 'post_content', (int) $page_id );
+	return preg_match( '/\[nordic_booking[^\]]*\bsvc=["\']?([a-z]+)/', $c, $m ) ? nb_svc( $m[1] )['key'] : 'dexa';
+}
+/* Tekster pr. ydelse på bookingsiden. Kun fakta fra klinikkernes egne sider. */
+function nb_front_cfg( $svc ) {
+	$c = array(
+		'dexa'  => array(
+			'h1' => 'Book Basis helkrops-DEXA', 'lead' => 'Præcis kortlægning af din kropssammensætning med lægefaglig vurdering. Ingen henvisning, ingen ventetid.',
+			'trust' => array( 'Rapport inden for 24 timer', 'Ingen henvisning' ),
+			'chk' => array( 'Helkrops DEXA-scanning', 'Fedtprocent og fedtfordeling', 'Estimat af visceralt fedt', 'Segmentanalyse (arme/ben/torso)', 'Muskelmasse og muskelbalance', 'Knoglemineralindhold', 'Skriftlig rapport inden for 24 timer' ),
+			'alt' => 'Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op?',
+			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår.',
+			'refund' => 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.',
+			'dur' => 'Selve scanningen tager ca. 10 minutter',
+			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis.',
+			'service' => 'DEXA-scanning (kropssammensætning)',
+		),
+		'reuma' => array(
+			'h1' => 'Book forundersøgelse', 'lead' => 'Forundersøgelse hos speciallæge i reumatologi eller idrætsmedicin. Ingen henvisning, ingen ventetid.',
+			'trust' => array( 'Speciallæge', 'Ingen henvisning' ),
+			'chk' => array( 'Forundersøgelse hos speciallæge', 'Reumatologi eller idrætsmedicin', 'Tid på 40 minutter', 'Ingen henvisning og ingen ventetid' ),
+			'alt' => 'Online booking gælder forundersøgelser for private patienter, der selv betaler. Har du en sundhedsforsikring, eller vil du hellere ringes op?',
+			'before' => 'Online booking er for private patienter, der selv betaler. Dækker din sundhedsforsikring undersøgelsen, så anmod om tid i stedet.',
+			'refund' => 'Kan forundersøgelsen ikke gennemføres af årsager hos os, refunderer vi hele beløbet.',
+			'dur' => '40 minutter',
+			'prep' => 'Medbring gerne en liste over den medicin, du tager, og svar fra tidligere undersøgelser, hvis du har dem.',
+			'service' => 'Forundersøgelse i reumatologi eller idrætsmedicin',
+		),
+		'osteo' => array(
+			'h1' => 'Book osteoporoseudredning', 'lead' => 'Udredning af knogleskørhed med DEXA-scanning af hofte og ryg, blodprøver og vurdering hos speciallæge. Ingen henvisning, ingen ventetid.',
+			'trust' => array( 'Speciallæge', 'Skriftlig rapport' ),
+			'chk' => array( 'DEXA-scanning af hofte og ryg', 'Blodprøver, der kan vise en bagvedliggende årsag', 'Beregning af brudrisiko med FRAX', 'Speciallægen gennemgår resultaterne med dig', 'Skriftlig rapport' ),
+			'alt' => 'Online booking gælder osteoporoseudredning for private patienter, der selv betaler. Har du en sundhedsforsikring, eller vil du hellere ringes op?',
+			'before' => 'Online booking er for private patienter, der selv betaler. DEXA-scanning udføres ikke under graviditet. Dækker din sundhedsforsikring udredningen, så anmod om tid i stedet.',
+			'refund' => 'Kan udredningen ikke gennemføres af årsager hos os, refunderer vi hele beløbet.',
+			'dur' => '40 minutter',
+			'prep' => 'Mød gerne op i behageligt, løstsiddende tøj uden metaldele såsom lynlåse, metalknapper, spænder eller BH med metalbøjle.',
+			'service' => 'Osteoporoseudredning',
+		),
+	);
+	return $c[ nb_svc( $svc )['key'] ];
+}
+
 function nb_is_booking_page() {
 	return is_singular() && has_shortcode( (string) get_post_field( 'post_content', get_queried_object_id() ), 'nordic_booking' );
 }
@@ -11,42 +56,43 @@ add_action( 'template_redirect', function () {
 	do_action( 'litespeed_control_set_nocache', 'nordic booking' );
 	nocache_headers();
 	$s = nb_settings(); $u = get_permalink( get_queried_object_id() );
-	if ( $u && $s['page_url'] !== $u ) { $s['page_url'] = $u; update_option( 'nb_settings', $s ); }
+	if ( $u && $s['page_url'] !== $u && 'dexa' === nb_page_svc( get_queried_object_id() ) ) { $s['page_url'] = $u; update_option( 'nb_settings', $s ); }
 }, 1 );
 add_action( 'wp_enqueue_scripts', function () {
 	if ( ! nb_is_booking_page() ) { return; }
 	wp_enqueue_style( 'nordic-booking', plugins_url( 'assets/booking.css', NB_DIR . '/nordic-booking.php' ), array(), NB_VER );
 	wp_enqueue_script( 'nordic-booking', plugins_url( 'assets/booking.js', NB_DIR . '/nordic-booking.php' ), array(), NB_VER, true );
 	$s = nb_settings();
-	wp_localize_script( 'nordic-booking', 'NB', array( 'api' => esc_url_raw( rest_url( 'nordic-booking/v1/' ) ), 'page' => get_queried_object_id(), 't' => time(), 'price' => (int) $s['price_ore'] ) );
+	wp_localize_script( 'nordic-booking', 'NB', array( 'api' => esc_url_raw( rest_url( 'nordic-booking/v1/' ) ), 'page' => get_queried_object_id(), 't' => time(), 'svc' => nb_page_svc( get_queried_object_id() ), 'visit' => (bool) nb_svc( nb_page_svc( get_queried_object_id() ) )['visit'], 'price' => (int) nb_svc( nb_page_svc( get_queried_object_id() ) )['price_ore'] ) );
 } );
 
-add_shortcode( 'nordic_booking', function () {
-	$s = nb_settings();
-	$price = number_format( $s['price_ore'] / 100, 0, ',', '.' ) . ' kr.';
+add_shortcode( 'nordic_booking', function ( $atts ) {
+	$s = nb_settings(); $atts = shortcode_atts( array( 'svc' => 'dexa' ), (array) $atts ); $sv = nb_svc( sanitize_key( $atts['svc'] ) ); $cf = nb_front_cfg( $sv['key'] ); $vis = (bool) $sv['visit'];
+	$price = number_format( $sv['price_ore'] / 100, 0, ',', '.' ) . ' kr.';
+	$addr = preg_replace( '/^[^\n]*/', $sv['clinic'], (string) $s['address'] );
 	$terms = $s['terms_url'] ? '<a href="' . esc_url( $s['terms_url'] ) . '" target="_blank" rel="noopener">handelsbetingelser og afbestillingsregler</a>' : 'handelsbetingelser og afbestillingsregler';
 	$priv = $s['privacy_url'] ? '<a href="' . esc_url( $s['privacy_url'] ) . '" target="_blank" rel="noopener">privatlivspolitik</a>' : 'privatlivspolitik';
 	ob_start(); ?>
 <div class="nbd" id="nbd">
 <?php if ( ! nb_payments_ready() ) : ?><p class="nbd-demo"><b>Online booking er ikke åben endnu.</b> Ring på <?php echo esc_html( $s['phone'] ); ?>, så finder vi en tid.</p><?php endif; ?>
 <?php if ( nb_mock() ) : ?><p class="nbd-demo"><b>Testtilstand:</b> betaling simuleres. Ingen rigtige penge.</p><?php endif; ?>
-<p class="nbd-alt">Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op? <a href="<?php echo esc_url( home_url( '/anmod-om-tid/' ) ); ?>">Anmod om tid</a> eller ring på <a href="tel:<?php echo esc_attr( preg_replace( '/\s/', '', $s['phone'] ) ); ?>"><?php echo esc_html( $s['phone'] ); ?></a>.</p>
+<p class="nbd-alt"><?php echo esc_html( $cf['alt'] ); ?> <a href="<?php echo esc_url( home_url( '/anmod-om-tid/' ) ); ?>">Anmod om tid</a> eller ring på <a href="tel:<?php echo esc_attr( preg_replace( '/\s/', '', $s['phone'] ) ); ?>"><?php echo esc_html( $s['phone'] ); ?></a>.</p>
 <div class="nbd-hero">
 	<div>
-		<h1>Book <?php echo esc_html( $s['product'] ); ?></h1>
-		<p class="nbd-lead">Præcis kortlægning af din kropssammensætning med lægefaglig vurdering. Ingen henvisning, ingen ventetid.</p>
+		<h1><?php echo esc_html( $cf['h1'] ); ?></h1>
+		<p class="nbd-lead"><?php echo esc_html( $cf['lead'] ); ?></p>
 		<span class="nbd-price"><?php echo esc_html( $price ); ?></span>
-		<?php $nx = nb_next_slot_label(); if ( $nx ) : ?><p class="nbd-next"><span class="nbd-dot" aria-hidden="true"></span>Første ledige tid: <b><?php echo esc_html( $nx ); ?></b></p><?php endif; ?>
-		<ul class="nbd-trust"><li>Betal med MobilePay eller kort</li><li>Rapport inden for 24 timer</li><li>Ingen henvisning</li></ul>
+		<?php $nx = nb_next_slot_label( $sv['key'] ); if ( $nx ) : ?><p class="nbd-next"><span class="nbd-dot" aria-hidden="true"></span>Første ledige tid: <b><?php echo esc_html( $nx ); ?></b></p><?php endif; ?>
+		<ul class="nbd-trust"><li>Betal med <?php echo esc_html( 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller kort' : 'kort' ); ?></li><?php foreach ( $cf['trust'] as $t ) { echo '<li>' . esc_html( $t ) . '</li>'; } ?></ul>
 	</div>
 	<ul class="nbd-chk">
-		<li>Helkrops DEXA-scanning</li><li>Fedtprocent og fedtfordeling</li><li>Estimat af visceralt fedt</li><li>Segmentanalyse (arme/ben/torso)</li><li>Muskelmasse og muskelbalance</li><li>Knoglemineralindhold</li><li>Skriftlig rapport inden for 24 timer</li>
+		<?php foreach ( $cf['chk'] as $t ) { echo '<li>' . esc_html( $t ) . '</li>'; } ?>
 	</ul>
 </div>
 
 <div class="nbd-box" id="nbd-flow">
 	<ol class="nbd-steps" aria-label="Trin">
-		<li data-s="1" class="on">Vælg tid</li><li data-s="2">Dine oplysninger</li><li data-s="3">Betaling</li><li data-s="4">Supplerende spørgsmål</li>
+		<li data-s="1" class="on">Vælg tid</li><li data-s="2">Dine oplysninger</li><li data-s="3">Betaling</li><?php if ( $vis ) : ?><li data-s="4">Supplerende spørgsmål</li><?php endif; ?>
 	</ol>
 	<div class="nbd-main">
 		<div>
@@ -71,25 +117,25 @@ add_shortcode( 'nordic_booking', function () {
 				<div class="fld"><label for="nbd-t">Telefon</label><input id="nbd-t" type="tel" autocomplete="tel" maxlength="20"></div>
 				<div class="fld"><label for="nbd-c">CPR-nr. (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h nbd-c-e"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Bindestregen kommer af sig selv. Behandles fortroligt og sendes ikke til betalingsudbyderen.</span><span class="nbd-hint" id="nbd-c-e" role="alert" style="color:#B42318" hidden>Skriv alle 10 cifre i dit CPR-nr., fx 010180-1234.</span></div>
 				<div class="nbd-hp" aria-hidden="true"><label>Lad dette felt stå tomt <input id="nbd-hp" type="text" tabindex="-1" autocomplete="off"></label></div>
-				<div class="nbd-info" style="background:var(--bg2)"><b>Før du betaler:</b> Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår.</div>
+				<div class="nbd-info" style="background:var(--bg2)"><b>Før du betaler:</b> <?php echo esc_html( $cf['before'] ); ?></div>
 				<label class="opt" style="margin-top:12px"><input type="checkbox" id="nbd-ok"> <span>Jeg har læst <?php echo $terms; // phpcs:ignore ?> samt <?php echo $priv; // phpcs:ignore ?>.</span></label>
 			</section>
 			<section class="nbd-pane" data-p="3" hidden>
 				<h2>Betaling</h2>
 				<p><?php if ( 'mobilepay+sumup' === nb_provider() ) : ?>Vælg MobilePay eller betalingskort. Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_where() ); ?>.<?php else : ?>Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_name() ); ?>, hvor du kan betale med <?php echo esc_html( nb_pay_hint() ); ?>.<?php endif; ?></p>
 				<?php echo nb_method_picker(); // phpcs:ignore ?>
-				<div class="nbd-info">Beløbet trækkes nu. Bagefter besvarer du nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail. <b>Kan scanningen ikke gennemføres, refunderer vi hele beløbet.</b></div>
+				<div class="nbd-info">Beløbet trækkes nu. <?php echo $vis ? 'Bagefter besvarer du nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail.' : 'Bagefter får du en bekræftelse på e-mail.'; ?> <b><?php echo esc_html( $cf['refund'] ); ?></b></div>
 				<p class="nbd-hint">Betalingsoplysninger indtastes kun hos <?php echo esc_html( 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller SumUp' : nb_pay_name() ); ?> og gemmes aldrig hos os. Tiden holdes til dig i 30 minutter, mens du betaler.</p>
-				<details class="nbd-gift" id="nbd-gift"><summary>Har du et gavekort?</summary>
+				<?php if ( 'dexa' === $sv['key'] ) : ?><details class="nbd-gift" id="nbd-gift"><summary>Har du et gavekort?</summary>
 					<div class="fld" style="margin-top:10px"><label for="nbd-g">Gavekortets kode</label><div style="display:flex;gap:8px"><input id="nbd-g" type="text" autocomplete="off" maxlength="14" placeholder="DEXA-XXXX-XXXX" style="text-transform:uppercase"><button type="button" class="b sec" id="nbd-gchk">Brug</button></div><span class="nbd-hint" id="nbd-gmsg" aria-live="polite"></span></div>
-				</details>
+				</details><?php endif; ?>
 			</section>
-			<section class="nbd-pane" data-p="4" hidden>
+			<?php if ( $vis ) : ?><section class="nbd-pane" data-p="4" hidden>
 				<h2>Supplerende spørgsmål</h2>
 				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Besvar de supplerende spørgsmål. Det tager kun et par minutter.</p>
 				<p class="nbd-hint" style="margin:0 0 14px">Det er et krav i strålebeskyttelseslovgivningen, at en DEXA-scanning skal være berettiget. Dine svar læses kun af klinikkens sundhedspersonale.</p>
 				<?php echo nb_visit_form_html(); // phpcs:ignore ?>
-			</section>
+			</section><?php endif; ?>
 			<div class="nbd-err" id="nbd-err" role="alert" hidden></div>
 			<div class="nbd-btns">
 				<button type="button" class="b sec" id="nbd-back" hidden>Tilbage</button>
@@ -97,11 +143,11 @@ add_shortcode( 'nordic_booking', function () {
 			</div>
 		</div>
 		<aside class="nbd-sum" aria-label="Din booking">
-			<div class="nbd-row"><span><?php echo esc_html( $s['product'] ); ?></span><b><?php echo esc_html( $price ); ?></b></div>
+			<div class="nbd-row"><span><?php echo esc_html( $sv['label'] ); ?></span><b><?php echo esc_html( $price ); ?></b></div>
 			<dl>
 				<div><dt>Tid</dt><dd id="nbd-st">Ikke valgt</dd></div>
-				<div><dt>Sted</dt><dd><?php echo nl2br( esc_html( $s['address'] ) ); ?></dd></div>
-				<div><dt>Varighed</dt><dd>Selve scanningen tager ca. 10 minutter</dd></div>
+				<div><dt>Sted</dt><dd><?php echo nl2br( esc_html( $addr ) ); ?></dd></div>
+				<div><dt>Varighed</dt><dd><?php echo esc_html( $cf['dur'] ); ?></dd></div>
 			</dl>
 			<p class="nbd-pay">Betaling med <?php echo esc_html( nb_pay_short() ); ?>.</p>
 		</aside>
@@ -111,8 +157,8 @@ add_shortcode( 'nordic_booking', function () {
 <div class="nbd-box" id="nbd-result" hidden aria-live="polite"><h2 id="nbd-rh"></h2><p id="nbd-rt"></p></div>
 
 <div class="nbd-faq">
-	<div><h3>Spørg først</h3><p>Har du spørgsmål om scanningen, så ring på <?php echo esc_html( $s['phone'] ); ?> eller skriv til <?php echo esc_html( $s['clinic_email'] ); ?>, før du booker.</p></div>
-	<div><h3>Forberedelse</h3><p>Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, løstsiddende tøj uden metaldele, og medbring dit sygesikringsbevis.</p></div>
+	<div><h3>Spørg først</h3><p>Har du spørgsmål, så ring på <?php echo esc_html( $s['phone'] ); ?> eller skriv til <?php echo esc_html( $s['clinic_email'] ); ?>, før du booker.</p></div>
+	<div><h3>Forberedelse</h3><p><?php echo esc_html( $cf['prep'] ); ?></p></div>
 	<div><h3>Sundhedsforsikring?</h3><p>Online booking er for privatbetalende. Dækker din sundhedsforsikring undersøgelsen, så <a href="/anmod-om-tid/">anmod om tid</a> eller ring til os.</p></div>
 	<div><h3>Afbestilling</h3><p><?php echo esc_html( $s['cancel_text'] ); ?></p><p><a href="<?php echo esc_url( $s['terms_url'] ); ?>" target="_blank" rel="noopener">Læs handelsbetingelserne</a></p></div>
 </div>
@@ -133,11 +179,11 @@ add_action( 'wp_head', function () {
 	$ld = array(
 		'@context' => 'https://schema.org',
 		'@type'    => 'Service',
-		'name'     => $gift ? 'Gavekort: ' . $s['product'] : $s['product'],
-		'serviceType' => 'DEXA-scanning (kropssammensætning)',
+		'name'     => $gift ? 'Gavekort: ' . $s['product'] : nb_svc( nb_page_svc( get_queried_object_id() ) )['label'],
+		'serviceType' => $gift ? 'DEXA-scanning (kropssammensætning)' : nb_front_cfg( nb_page_svc( get_queried_object_id() ) )['service'],
 		'provider' => array( '@id' => home_url( '/#organization' ) ),
 		'areaServed' => 'København',
-		'offers'   => array( '@type' => 'Offer', 'price' => number_format( $s['price_ore'] / 100, 2, '.', '' ), 'priceCurrency' => 'DKK', 'url' => get_permalink( get_queried_object_id() ), 'availability' => 'https://schema.org/InStock' ),
+		'offers'   => array( '@type' => 'Offer', 'price' => number_format( ( $gift ? $s['price_ore'] : nb_svc( nb_page_svc( get_queried_object_id() ) )['price_ore'] ) / 100, 2, '.', '' ), 'priceCurrency' => 'DKK', 'url' => get_permalink( get_queried_object_id() ), 'availability' => 'https://schema.org/InStock' ),
 	);
 	echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
 }, 20 );

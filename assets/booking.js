@@ -54,7 +54,7 @@
 		var from = iso(new Date(y, m, 1)), to = iso(new Date(y, m + 1, 0));
 		q('#nbd-mon').textContent = MON[m] + ' ' + y;
 		q('#nbd-days').classList.add('nbd-load');
-		fetch(NB.api + 'slots?from=' + from + '&to=' + to + '&_=' + Date.now(), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+		fetch(NB.api + 'slots?svc=' + encodeURIComponent(NB.svc || 'dexa') + '&from=' + from + '&to=' + to + '&_=' + Date.now(), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
 			slots = {};
 			(j.slots || []).forEach(function (s) { (slots[s.date] = slots[s.date] || []).push(s); });
 			cal(); times();
@@ -124,7 +124,7 @@
 	// Tydelig besked, hvis feltet er udfyldt forkert, når man forlader det.
 	q('#nbd-c').addEventListener('blur', function (e) { var v = e.target.value; q('#nbd-c-e').hidden = !v || nbDob(v); });
 	// Gavekort: tjek koden, før den bruges.
-	q('#nbd-gchk').addEventListener('click', function () {
+	if (q('#nbd-gchk')) q('#nbd-gchk').addEventListener('click', function () {
 		var c = q('#nbd-g').value.trim().toUpperCase(), m = q('#nbd-gmsg');
 		if (!c) { gift = ''; m.textContent = ''; show(); return; }
 		post('gift/check', { code: c }).then(function (x) {
@@ -133,7 +133,7 @@
 			show();
 		});
 	});
-	q('#nbd-g').addEventListener('input', function () { if (gift) { gift = ''; q('#nbd-gmsg').textContent = ''; show(); } });
+	if (q('#nbd-g')) q('#nbd-g').addEventListener('input', function () { if (gift) { gift = ''; q('#nbd-gmsg').textContent = ''; show(); } });
 	R.addEventListener('change', show); R.addEventListener('input', show);
 
 	function result(h, t) { q('#nbd-flow').hidden = true; var r = q('#nbd-result'); r.hidden = false; q('#nbd-rh').textContent = h; q('#nbd-rt').textContent = t; r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -147,6 +147,7 @@
 		(function poll() {
 			fetch(NB.api + 'status?ref=' + encodeURIComponent(ref) + '&_=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
 				if (j.visit) { result('Tak - vi har dine svar', 'Din tid ' + j.when + ' er bekræftet. Du har fået en bekræftelse på e-mail.'); return; }
+				if (j.status === 'paid' && j.needs_visit === false) { result('Tak - din tid er booket', 'Din tid ' + j.when + ' er bekræftet. Du har fået en bekræftelse på e-mail.'); return; }
 				if (j.status === 'paid') {
 					toVisit(j, true);
 					if (st === 'ok') { try { if (window.gtag) { window.gtag('event', 'booking_completed'); } } catch (x) {} }
@@ -159,7 +160,7 @@
 		})();
 	} else if (st === 'cancel' && ref) {
 		post('cancel', { ref: ref }).then(function (x) {
-			if (x.j.status === 'paid') { toVisit({ when: '' }, true); return; }
+			if (x.j.status === 'paid') { if (NB.visit === false || NB.visit === '') { result('Tak - din tid er booket', 'Du har fået en bekræftelse på e-mail.'); return; } toVisit({ when: '' }, true); return; }
 			err('Betalingen blev afbrudt, og tiden er frigivet. Du kan vælge en ny tid.');
 		}).catch(function () {});
 		if (history.replaceState) { history.replaceState(null, '', location.pathname); }
