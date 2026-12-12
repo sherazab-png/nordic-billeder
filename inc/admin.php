@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 add_action( 'admin_menu', function () {
 	add_menu_page( 'Booking', 'Booking', 'nb_manage', 'nb-bookings', 'nb_admin_bookings', 'dashicons-calendar-alt', 26 );
 	add_submenu_page( 'nb-bookings', 'Bookinger', 'Bookinger', 'nb_manage', 'nb-bookings', 'nb_admin_bookings' );
-	add_submenu_page( 'nb-bookings', 'Tider', 'Tider', 'nb_manage', 'nb-slots', 'nb_admin_slots' );
+	add_submenu_page( 'nb-bookings', 'Ugeplan', 'Ugeplan', 'nb_manage', 'nb-slots', 'nb_admin_slots' );
 	add_submenu_page( 'nb-bookings', 'Indstillinger', 'Indstillinger', 'manage_options', 'nb-settings', 'nb_admin_settings' );
 	add_submenu_page( 'nb-bookings', 'Log', 'Log', 'nb_manage', 'nb-log', 'nb_admin_log' );
 	if ( nb_mock() ) { add_submenu_page( 'nb-bookings', 'Test', 'Test', 'manage_options', 'nb-test', 'nb_admin_test' ); }

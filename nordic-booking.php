@@ -2,12 +2,12 @@
 /**
  * Plugin Name: Nordic Booking
  * Description: Online booking og betaling af Basis helkrops-DEXA via Stripe Checkout. Forløb: tid, oplysninger, betaling, supplerende spørgsmål. Visitationen krypteres og vises kun for lægerollen. Lægen godkender; afvisning refunderes.
- * Version: 0.10.3
+ * Version: 0.11.0
  * Requires PHP: 7.4
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'NB_VER', '0.10.3' );
+define( 'NB_VER', '0.11.0' );
 define( 'NB_DIR', __DIR__ );
 
 require_once NB_DIR . '/inc/core.php';
@@ -20,6 +20,7 @@ require_once NB_DIR . '/inc/rest.php';
 require_once NB_DIR . '/inc/front.php';
 require_once NB_DIR . '/inc/admin.php';
 require_once NB_DIR . '/inc/calendar.php';
+require_once NB_DIR . '/inc/week.php';
 require_once NB_DIR . '/inc/gift.php';
 require_once NB_DIR . '/inc/keys.php';
 require_once NB_DIR . '/inc/demo.php';

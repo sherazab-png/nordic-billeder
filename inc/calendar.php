@@ -100,11 +100,12 @@ function nb_open_range( $day, $t1, $t2, $step ) {
 	return $n;
 }
 
-/* Kalenderens døgn: enkelttider kan åbnes fra 08:00 til og med 17:30. Interval vælges på siden (10, 15, 20 eller 30 min). */
-define( 'NB_DAY_FIRST', '08:00' ); define( 'NB_DAY_LAST', '17:30' );
+/* Kalenderens døgn: enkelttider kan åbnes fra 08:00 til og med 18:40 (slut 19:00). Interval vælges på siden (10, 15, 20 eller 30 min). */
+define( 'NB_DAY_FIRST', '08:00' ); define( 'NB_DAY_LAST', '18:40' );
 function nb_iv() { $v = (int) ( $_REQUEST['iv'] ?? get_user_meta( get_current_user_id(), 'nb_iv', true ) ); return in_array( $v, array( 10, 15, 20, 30 ), true ) ? $v : 20; }
 
 function nb_admin_slots() {
+	if ( ( $_GET['view'] ?? '' ) !== 'month' && empty( $_REQUEST['day'] ) && empty( $_GET['m'] ) ) { nb_admin_week(); return; }
 	global $wpdb; $msg = ''; $T = nb_t( 'slots' );
 	$day = isset( $_REQUEST['day'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $_REQUEST['day'] ) ? $_REQUEST['day'] : '';
 	$m = isset( $_GET['m'] ) && preg_match( '/^\d{4}-\d{2}$/', $_GET['m'] ) ? $_GET['m'] : ( $day ? substr( $day, 0, 7 ) : wp_date( 'Y-m', null, nb_tz() ) );
