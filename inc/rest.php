@@ -33,7 +33,7 @@ function nb_rest_slots( WP_REST_Request $r ) {
 	$from = (string) $r->get_param( 'from' ); $to = (string) $r->get_param( 'to' );
 	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) ) { return nb_err( 'nb_bad', 'Ugyldig dato', 400 ); }
 	if ( strtotime( $to ) - strtotime( $from ) > 62 * DAY_IN_SECONDS ) { return nb_err( 'nb_bad', 'For langt interval', 400 ); }
-	return array( 'slots' => nb_free_slots( $from, $to, sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa' ), 'ready' => nb_payments_ready() );
+	return array( 'slots' => nb_svc_on( sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa' ) ? nb_free_slots( $from, $to, sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa' ) : array(), 'ready' => nb_payments_ready() );
 }
 
 function nb_rate_ok() {
@@ -64,6 +64,7 @@ function nb_rest_hold( WP_REST_Request $r ) {
 	if ( ! $page || ! has_shortcode( (string) get_post_field( 'post_content', $page ), 'nordic_booking' ) ) { return nb_err( 'nb_val', 'Ugyldig side.', 400 ); }
 	$slot = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . nb_t( 'slots' ) . ' WHERE id=%d', (int) ( $p['slot_id'] ?? 0 ) ) );
 	if ( ! $slot ) { return nb_err( 'nb_slot', 'Tiden findes ikke længere. Vælg en anden tid.', 409 ); }
+	if ( ! nb_svc_on( $slot->svc ?? 'dexa' ) ) { return nb_err( 'nb_off', 'Online booking er ikke åben endnu. Ring til os på 77 34 00 36.', 503 ); }
 	if ( ( $slot->svc ?? 'dexa' ) !== nb_page_svc( $page ) ) { return nb_err( 'nb_slot', 'Tiden hører ikke til denne side. Vælg en anden tid.', 409 ); }
 	$sv = nb_svc( $slot->svc ?? 'dexa' );
 	if ( '' !== trim( (string) ( $p['gift'] ?? '' ) ) && 'dexa' !== $sv['key'] ) { return nb_err( 'nb_gift', 'Gavekort kan kun bruges til DEXA-scanning.', 422 ); }

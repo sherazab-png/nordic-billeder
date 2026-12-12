@@ -74,7 +74,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 	$priv = $s['privacy_url'] ? '<a href="' . esc_url( $s['privacy_url'] ) . '" target="_blank" rel="noopener">privatlivspolitik</a>' : 'privatlivspolitik';
 	ob_start(); ?>
 <div class="nbd" id="nbd">
-<?php if ( ! nb_payments_ready() ) : ?><p class="nbd-demo"><b>Online booking er ikke åben endnu.</b> Ring på <?php echo esc_html( $s['phone'] ); ?>, så finder vi en tid.</p><?php endif; ?>
+<?php if ( ! nb_payments_ready() || ! nb_svc_on( $sv['key'] ) ) : ?><p class="nbd-demo"><b>Online booking er ikke åben endnu.</b> Ring på <?php echo esc_html( $s['phone'] ); ?>, så finder vi en tid.</p><?php endif; ?>
 <?php if ( nb_mock() ) : ?><p class="nbd-demo"><b>Testtilstand:</b> betaling simuleres. Ingen rigtige penge.</p><?php endif; ?>
 <p class="nbd-alt"><?php echo esc_html( $cf['alt'] ); ?> <a href="<?php echo esc_url( home_url( '/anmod-om-tid/' ) ); ?>">Anmod om tid</a> eller ring på <a href="tel:<?php echo esc_attr( preg_replace( '/\s/', '', $s['phone'] ) ); ?>"><?php echo esc_html( $s['phone'] ); ?></a>.</p>
 <div class="nbd-hero">

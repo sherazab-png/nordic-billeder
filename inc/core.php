@@ -34,6 +34,8 @@ function nb_services() {
 	);
 }
 function nb_svc( $k = 'dexa' ) { $a = nb_services(); return ( $a[ $k ] ?? $a['dexa'] ) + array( 'key' => isset( $a[ $k ] ) ? $k : 'dexa' ); }
+/* Ydelser, der er slået til. I første omgang kun DEXA; Reumatologi og Osteoporose slås til senere (option nb_svc_on). */
+function nb_svc_on( $k = null ) { $on = (array) get_option( 'nb_svc_on', array( 'dexa' ) ); if ( ! in_array( 'dexa', $on, true ) ) { $on[] = 'dexa'; } return null === $k ? $on : in_array( $k, $on, true ); }
 function nb_bsvc( $b ) { return nb_svc( ( is_object( $b ) && ! empty( $b->svc ) ) ? $b->svc : 'dexa' ); }
 
 function nb_t( $name ) { global $wpdb; return $wpdb->prefix . 'nb_' . $name; }
