@@ -15,7 +15,7 @@ function nb_front_cfg( $svc ) {
 			'trust' => array( 'Rapport inden for 24 timer', 'Ingen henvisning' ),
 			'chk' => array( 'Helkrops DEXA-scanning', 'Fedtprocent og fedtfordeling', 'Estimat af visceralt fedt', 'Segmentanalyse (arme/ben/torso)', 'Muskelmasse og muskelbalance', 'Knoglemineralindhold', 'Skriftlig rapport inden for 24 timer' ),
 			'alt' => 'Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op?',
-			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår.',
+			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål. Viser svarene, at scanningen ikke er egnet for dig, kontakter vi dig og refunderer hele beløbet.',
 			'refund' => 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.',
 			'dur' => 'Selve scanningen tager ca. 10 minutter',
 			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, tynd beklædning uden metaldele, fx leggings, shorts og T-shirt, og medbring dit sygesikringsbevis. Du får en samlet vejledning i din bekræftelse.',
