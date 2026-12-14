@@ -33,6 +33,11 @@
 .nbd-cal button.d{width:100%;aspect-ratio:1;max-width:42px;border:0;border-radius:8px;background:var(--bg2);color:var(--s);font:inherit;font-weight:600;cursor:pointer}
 .nbd-cal button.d:disabled{background:none;color:#B8C2D0;cursor:default}
 .nbd-cal button.d.sel{background:var(--s);color:#fff}
+.nbd-cal button.d.full{background:repeating-linear-gradient(135deg,#F3E4E4 0 4px,#FBF3F3 4px 8px);color:#9A5B5B;text-decoration:line-through;cursor:pointer}
+.nbd-cal button.d.full.sel{outline:2px solid #9A5B5B;background:#F3E4E4;color:#7A3A3A}
+.nbd-legend{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--m);margin:8px 0 0}
+.nbd-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;background:repeating-linear-gradient(135deg,#F3E4E4 0 3px,#FBF3F3 3px 6px)}
+.nbd-full{grid-column:1/-1;margin:0;color:#7A3A3A;font-weight:600}
 .nbd-times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .nbd-times button{padding:10px 0;border:1px solid var(--l);border-radius:8px;background:#fff;font:inherit;cursor:pointer;color:var(--s)}
 .nbd-times button.sel{background:var(--s);color:#fff;border-color:var(--s)}

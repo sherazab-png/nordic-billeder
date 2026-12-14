@@ -33,7 +33,9 @@ function nb_rest_slots( WP_REST_Request $r ) {
 	$from = (string) $r->get_param( 'from' ); $to = (string) $r->get_param( 'to' );
 	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to ) ) { return nb_err( 'nb_bad', 'Ugyldig dato', 400 ); }
 	if ( strtotime( $to ) - strtotime( $from ) > 62 * DAY_IN_SECONDS ) { return nb_err( 'nb_bad', 'For langt interval', 400 ); }
-	return array( 'slots' => nb_svc_on( sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa' ) ? nb_free_slots( $from, $to, sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa' ) : array(), 'ready' => nb_payments_ready() );
+	$svc = sanitize_key( (string) $r->get_param( 'svc' ) ) ?: 'dexa';
+	$on = nb_svc_on( $svc );
+	return array( 'slots' => $on ? nb_free_slots( $from, $to, $svc ) : array(), 'full' => $on ? nb_full_days( $from, $to, $svc ) : array(), 'ready' => nb_payments_ready() );
 }
 
 function nb_rate_ok() {

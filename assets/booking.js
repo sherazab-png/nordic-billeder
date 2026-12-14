@@ -4,7 +4,7 @@
 	if (!R || !window.NB) { return; }
 	// Trin: 1 tid, 2 oplysninger, 3 betaling, 4 supplerende spørgsmål (efter betaling).
 	function nbDob(v) { var m = /^(\d{2})(\d{2})(\d{2})-\d{4}$/.exec(v); if (!m) { return false; } var d = +m[1], mo = +m[2]; var x = new Date(2000, mo - 1, d); return x.getMonth() === mo - 1 && x.getDate() === d; }
-	var step = 1, sel = { slot: null, date: null, time: null }, view = new Date(), slots = {}, busy = false, ref = null, gift = '';
+	var step = 1, sel = { slot: null, date: null, time: null }, view = new Date(), slots = {}, full = {}, busy = false, ref = null, gift = '';
 	view.setDate(1);
 	var MON = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
 	function q(s) { return R.querySelector(s); }
@@ -55,8 +55,9 @@
 		q('#nbd-mon').textContent = MON[m] + ' ' + y;
 		q('#nbd-days').classList.add('nbd-load');
 		fetch(NB.api + 'slots?svc=' + encodeURIComponent(NB.svc || 'dexa') + '&from=' + from + '&to=' + to + '&_=' + Date.now(), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-			slots = {};
+			slots = {}; full = {};
 			(j.slots || []).forEach(function (s) { (slots[s.date] = slots[s.date] || []).push(s); });
+			(j.full || []).forEach(function (d) { if (!slots[d]) { full[d] = 1; } });
 			cal(); times();
 			q('#nbd-none').hidden = Object.keys(slots).length > 0;
 		}).catch(function () { err('Ledige tider kunne ikke hentes. Prøv igen, eller ring til os.'); })
@@ -67,14 +68,16 @@
 		var first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), h = '<tr>';
 		for (var i = 0; i < first; i++) { h += '<td></td>'; }
 		for (var d = 1; d <= days; d++) {
-			var k = iso(new Date(y, m, d)), ok = !!slots[k];
-			h += '<td><button type="button" class="d' + (sel.date === k ? ' sel' : '') + '" data-d="' + k + '"' + (ok ? '' : ' disabled') + ' aria-label="' + long(k) + (ok ? '' : ', ingen ledige tider') + '">' + d + '</button></td>';
+			var k = iso(new Date(y, m, d)), ok = !!slots[k], fu = !!full[k];
+			h += '<td><button type="button" class="d' + (fu ? ' full' : '') + (sel.date === k ? ' sel' : '') + '" data-d="' + k + '"' + (ok || fu ? '' : ' disabled') + ' aria-label="' + long(k) + (ok ? '' : (fu ? ', fuldt booket' : ', ingen ledige tider')) + '"' + (fu ? ' title="Fuldt booket"' : '') + '>' + d + '</button></td>';
 			if ((first + d) % 7 === 0 && d < days) { h += '</tr><tr>'; }
 		}
 		q('#nbd-days').innerHTML = h + '</tr>';
+		var lg = q('#nbd-legend'); if (lg) { lg.hidden = !Object.keys(full).some(function (k) { return k.slice(0, 7) === iso(new Date(y, m, 1)).slice(0, 7); }); }
 	}
 	function times() {
 		var box = q('#nbd-times');
+		if (sel.date && full[sel.date] && !slots[sel.date]) { box.innerHTML = '<p class="nbd-full">Fuldt booket. Vælg en anden dag.</p>'; q('#nbd-dlab').textContent = long(sel.date); return; }
 		if (!sel.date || !slots[sel.date]) { box.innerHTML = ''; q('#nbd-dlab').textContent = 'Vælg en dag'; return; }
 		q('#nbd-dlab').textContent = 'Ledige tider ' + long(sel.date);
 		box.innerHTML = slots[sel.date].map(function (s) { return '<button type="button" data-t="' + s.id + '"' + (sel.slot === s.id ? ' class="sel"' : '') + '>' + s.time + '</button>'; }).join('');

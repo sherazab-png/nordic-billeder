@@ -186,7 +186,40 @@ function nb_free_slots( $from, $to, $svc = 'dexa' ) {
 	$b = new DateTime( $to . ' 23:59:59', nb_tz() ); $b->setTimezone( new DateTimeZone( 'UTC' ) );
 	$min = gmdate( 'Y-m-d H:i:s', time() + (int) $s['lead_hours'] * 3600 );
 	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, starts_utc FROM ' . nb_t( 'slots' ) .  " WHERE svc=%s AND status='open' AND booking_id IS NULL AND starts_utc BETWEEN %s AND %s AND starts_utc > %s ORDER BY starts_utc", nb_svc( $svc )['key'], $a->format( 'Y-m-d H:i:s' ), $b->format( 'Y-m-d H:i:s' ), $min ), ARRAY_A );
-	return array_map( function ( $r ) { return array( 'id' => (int) $r['id'], 'date' => nb_local( $r['starts_utc'], 'Y-m-d' ), 'time' => nb_local( $r['starts_utc'], 'H:i' ) ); }, $rows );
+	$full = nb_full_marked( $svc );
+	$out = array_map( function ( $r ) { return array( 'id' => (int) $r['id'], 'date' => nb_local( $r['starts_utc'], 'Y-m-d' ), 'time' => nb_local( $r['starts_utc'], 'H:i' ) ); }, $rows );
+	return array_values( array_filter( $out, function ( $x ) use ( $full ) { return ! in_array( $x['date'], $full, true ); } ) );
+}
+
+/* Dage der vises som "Fuldt booket" for patienterne: dage klinikken selv har markeret i ugeplanen (tiderne er booket
+   uden for systemet, fx pr. telefon), og dage hvor alle åbnede tider er booket online. Kun fra i dag og frem. */
+function nb_full_marked( $svc = 'dexa' ) {
+	$m = get_option( 'nb_full_days', array() );
+	return array_values( array_filter( (array) ( $m[ nb_svc( $svc )['key'] ] ?? array() ), function ( $d ) { return is_string( $d ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d ); } ) );
+}
+function nb_is_full_marked( $day, $svc = 'dexa' ) { return in_array( $day, nb_full_marked( $svc ), true ); }
+function nb_set_full( $day, $on, $svc = 'dexa' ) {
+	$m = get_option( 'nb_full_days', array() ); if ( ! is_array( $m ) ) { $m = array(); }
+	$k = nb_svc( $svc )['key']; $l = array_diff( (array) ( $m[ $k ] ?? array() ), array( $day ) );
+	$today = wp_date( 'Y-m-d', null, nb_tz() );
+	$l = array_values( array_filter( $l, function ( $d ) use ( $today ) { return $d >= $today; } ) ); // gamle dage ryddes væk
+	if ( $on ) { $l[] = $day; }
+	sort( $l ); $m[ $k ] = $l; update_option( 'nb_full_days', $m, false );
+}
+function nb_full_days( $from, $to, $svc = 'dexa' ) {
+	global $wpdb;
+	$today = wp_date( 'Y-m-d', null, nb_tz() ); if ( $from < $today ) { $from = $today; }
+	$out = array_filter( nb_full_marked( $svc ), function ( $d ) use ( $from, $to ) { return $d >= $from && $d <= $to; } );
+	if ( $from <= $to ) {
+		$a = new DateTime( $from . ' 00:00', nb_tz() ); $a->setTimezone( new DateTimeZone( 'UTC' ) );
+		$b = new DateTime( $to . ' 23:59:59', nb_tz() ); $b->setTimezone( new DateTimeZone( 'UTC' ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT starts_utc, booking_id FROM ' . nb_t( 'slots' ) . " WHERE svc=%s AND status='open' AND starts_utc BETWEEN %s AND %s", nb_svc( $svc )['key'], $a->format( 'Y-m-d H:i:s' ), $b->format( 'Y-m-d H:i:s' ) ) );
+		$day = array();
+		foreach ( (array) $rows as $r ) { $d = nb_local( $r->starts_utc, 'Y-m-d' ); $day[ $d ] = ( $day[ $d ] ?? true ) && ! empty( $r->booking_id ); }
+		foreach ( $day as $d => $all ) { if ( $all ) { $out[] = $d; } }
+	}
+	$out = array_values( array_unique( $out ) ); sort( $out );
+	return $out;
 }
 
 /* Første ledige tid de næste 60 dage, som tekst ("søndag 6. december kl. 08.00"), eller '' hvis ingen. */
@@ -203,6 +236,8 @@ function nb_short_ref( $ref ) { return substr( (string) $ref, 0, 8 ); }
 /* Atomisk reservation af en tid: kun én forespørgsel kan få rækken. Det forhindrer dobbeltbooking. */
 function nb_claim_slot( $slot_id, $booking_id, $held_until ) {
 	global $wpdb; $s = nb_settings();
+	$sl = $wpdb->get_row( $wpdb->prepare( 'SELECT svc, starts_utc FROM ' . nb_t( 'slots' ) . ' WHERE id=%d', $slot_id ) );
+	if ( $sl && nb_is_full_marked( nb_local( $sl->starts_utc, 'Y-m-d' ), $sl->svc ) ) { return false; } // dagen er markeret som fuldt booket
 	$min = gmdate( 'Y-m-d H:i:s', time() + (int) $s['lead_hours'] * 3600 );
 	return 1 === (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'slots' ) . " SET booking_id=%d, held_until=%s WHERE id=%d AND status='open' AND booking_id IS NULL AND starts_utc > %s", $booking_id, $held_until, $slot_id, $min ) );
 }

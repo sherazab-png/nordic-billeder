@@ -101,7 +101,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 				<div class="nbd-cal">
 					<div>
 						<div class="nbd-row" style="border:0;margin:0"><button type="button" class="b sec" data-m="-1" aria-label="Forrige måned">&lsaquo;</button><b id="nbd-mon" aria-live="polite"></b><button type="button" class="b sec" data-m="1" aria-label="Næste måned">&rsaquo;</button></div>
-						<table><thead><tr><th>Ma</th><th>Ti</th><th>On</th><th>To</th><th>Fr</th><th>Lø</th><th>Sø</th></tr></thead><tbody id="nbd-days"></tbody></table>
+						<table><thead><tr><th>Ma</th><th>Ti</th><th>On</th><th>To</th><th>Fr</th><th>Lø</th><th>Sø</th></tr></thead><tbody id="nbd-days"></tbody></table><p class="nbd-legend" id="nbd-legend" hidden><i aria-hidden="true"></i>Fuldt booket</p>
 					</div>
 					<div>
 						<h3 id="nbd-dlab">Vælg en dag</h3>
