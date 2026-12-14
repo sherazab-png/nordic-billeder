@@ -98,7 +98,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 		<div>
 			<section class="nbd-pane" data-p="1">
 				<h2>Vælg tid</h2>
-				<div class="nbd-quick" id="nbd-quick" hidden><span class="nbd-qlab">Næste ledige tider</span><div class="nbd-qbtns" id="nbd-qbtns"></div></div>
+				<div class="nbd-quick" id="nbd-quick" hidden><span class="nbd-qlab">Første ledige tid de næste dage</span><div class="nbd-qbtns" id="nbd-qbtns"></div></div>
 				<div class="nbd-cal">
 					<div>
 						<div class="nbd-row" style="border:0;margin:0"><button type="button" class="b sec" data-m="-1" aria-label="Forrige måned">&lsaquo;</button><b id="nbd-mon" aria-live="polite"></b><button type="button" class="b sec" data-m="1" aria-label="Næste måned">&rsaquo;</button></div>

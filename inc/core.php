@@ -228,10 +228,14 @@ function nb_cpr_norm( $v ) {
 	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})-?(\d{4})$/', $v, $m ) || ! checkdate( (int) $m[2], (int) $m[1], 2000 ) ) { return ''; }
 	return $m[1] . $m[2] . $m[3] . '-' . $m[4];
 }
-/* De næste ledige tider (til hurtigvalg og "Første ledige tid"). */
+/* Hurtigvalg: den første ledige tid på hver af de næste dage med ledige tider (det første element er "Første ledige tid"). */
 function nb_quick_slots( $svc = 'dexa', $n = 4 ) {
 	if ( ! nb_svc_on( $svc ) ) { return array(); }
-	return array_slice( nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 120 * DAY_IN_SECONDS, nb_tz() ), $svc ), 0, $n );
+	$out = array();
+	foreach ( nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 120 * DAY_IN_SECONDS, nb_tz() ), $svc ) as $x ) {
+		if ( ! isset( $out[ $x['date'] ] ) ) { $out[ $x['date'] ] = $x; if ( count( $out ) >= $n ) { break; } }
+	}
+	return array_values( $out );
 }
 
 /* Første ledige tid de næste 60 dage, som tekst ("søndag 6. december kl. 08.00"), eller '' hvis ingen. */
