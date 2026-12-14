@@ -75,3 +75,5 @@
 .nbd-dot{width:9px;height:9px;border-radius:50%;background:#12B76A;box-shadow:0 0 0 4px rgba(18,183,106,.18);flex:none}
 .nbd-trust{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:10px 0 0;font-size:13px;color:#475467}
 .nbd-trust li:before{content:"\2713";color:#C79A5B;font-weight:700;margin-right:6px}
+/* Mobil: undgå at kalender og knapper går ud over boksen */
+.nbd-main>*,.nbd-cal>*{min-width:0}.nbd-cal table{table-layout:fixed}@media(max-width:520px){.nbd-cal button.d{max-width:none}.nbd-cal td{padding:1px}}
