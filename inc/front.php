@@ -15,7 +15,7 @@ function nb_front_cfg( $svc ) {
 			'trust' => array( 'Rapport inden for 24 timer', 'Ingen henvisning' ),
 			'chk' => array( 'Helkrops DEXA-scanning', 'Fedtprocent og fedtfordeling', 'Estimat af visceralt fedt', 'Segmentanalyse (arme/ben/torso)', 'Muskelmasse og muskelbalance', 'Knoglemineralindhold', 'Skriftlig rapport inden for 24 timer' ),
 			'alt' => 'Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op?',
-			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen oplyser du dit CPR-nr. og besvarer nogle korte supplerende spørgsmål, som en læge gennemgår. Er scanningen ikke egnet for dig, kontakter vi dig og refunderer hele beløbet.',
+			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår. Er scanningen ikke egnet for dig, kontakter vi dig og refunderer hele beløbet.',
 			'refund' => 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.',
 			'dur' => 'Selve scanningen tager ca. 10 minutter',
 			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, tynd beklædning uden metaldele, fx leggings, shorts og T-shirt, og medbring dit sygesikringsbevis. Du får en samlet vejledning i din bekræftelse.',
@@ -125,7 +125,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 				<h2>Betaling</h2>
 				<p><?php if ( 'mobilepay+sumup' === nb_provider() ) : ?>Vælg MobilePay eller betalingskort. Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_where() ); ?>.<?php else : ?>Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_name() ); ?>, hvor du kan betale med <?php echo esc_html( nb_pay_hint() ); ?>.<?php endif; ?></p>
 				<?php echo nb_method_picker(); // phpcs:ignore ?>
-				<div class="nbd-info">Beløbet trækkes nu. <?php echo $vis ? 'Bagefter oplyser du dit CPR-nr. og besvarer nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail.' : 'Bagefter får du en bekræftelse på e-mail.'; ?> <b><?php echo esc_html( $cf['refund'] ); ?></b></div>
+				<div class="nbd-info">Beløbet trækkes nu. <?php echo $vis ? 'Bagefter besvarer du nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail.' : 'Bagefter får du en bekræftelse på e-mail.'; ?> <b><?php echo esc_html( $cf['refund'] ); ?></b></div>
 				<p class="nbd-hint">Betalingsoplysninger indtastes kun hos <?php echo esc_html( 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller SumUp' : nb_pay_name() ); ?> og gemmes aldrig hos os. Tiden holdes til dig i 30 minutter, mens du betaler.</p>
 				<?php if ( 'dexa' === $sv['key'] ) : ?><details class="nbd-gift" id="nbd-gift"><summary>Har du et gavekort?</summary>
 					<div class="fld" style="margin-top:10px"><label for="nbd-g">Gavekortets kode</label><div style="display:flex;gap:8px"><input id="nbd-g" type="text" autocomplete="off" maxlength="14" placeholder="DEXA-XXXX-XXXX" style="text-transform:uppercase"><button type="button" class="b sec" id="nbd-gchk">Brug</button></div><span class="nbd-hint" id="nbd-gmsg" aria-live="polite"></span></div>
