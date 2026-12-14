@@ -91,6 +91,7 @@ function nb_gift_paid( $ref, array $session ) {
 	global $wpdb;
 	$g = nb_gift_get( 'ref', $ref );
 	if ( ! $g || 'pending' !== $g->status || 'paid' !== ( $session['payment_status'] ?? '' ) ) { return $g; }
+	if ( isset( $session['amount_total'] ) && (int) $session['amount_total'] !== (int) $g->amount ) { nb_log( null, 'amount_mismatch', 'gavekort #' . $g->id . ' betalt ' . (int) $session['amount_total'] ); return $g; }
 	$pi = is_array( $session['payment_intent'] ?? null ) ? ( $session['payment_intent']['id'] ?? '' ) : (string) ( $session['payment_intent'] ?? '' );
 	for ( $i = 0; $i < 5; $i++ ) {
 		$code = nb_gift_code();

@@ -62,16 +62,19 @@ function nb_do_action( $b, $act, $amt = null ) {
 		if ( $nb ) {
 			$ok = 0 === $amt ? true : nb_refund( $nb, $amt, 'afbestilt' );
 			if ( $nb->gift_id ) { if ( 0 === $amt ) { nb_gift_reactivate( $nb ); } elseif ( $ok && null === $amt ) { nb_gift_mark_refunded( $nb->gift_id, 'afbestilt' ); } }
-			if ( ! $ok ) { nb_transition( $nb, array( 'cancelled' ), 'refund_failed' ); }
+			if ( ! $ok ) { nb_transition( $nb, array( 'cancelled' ), 'refund_failed' ); nb_log( $id, 'refund_pending', null === $amt ? 'fuld' : (string) (int) $amt ); }
 			nb_release_slot( $nb );
 			$nb = nb_get( 'id', $id );
 			nb_mail_cancelled( $nb, (int) $nb->refunded );
 			$msg = $ok ? 'Afbestilt. Refunderet: ' . number_format( $nb->refunded / 100, 2, ',', '.' ) . ' kr.' : 'Afbestilt, men refusionen fejlede. Se loggen.';
 		} else { $msg = 'Kunne ikke afbestille (status er ændret).'; }
 	} elseif ( 'retry_refund' === $act && 'refund_failed' === $b->status ) {
-		$ok = nb_refund( $b, null, 'nyt forsøg' );
+		// Samme beløb som det oprindelige forsøg (fx 499 kr. ved afbestilling med gebyr), ellers hele beløbet.
+		global $wpdb;
+		$pend = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT detail FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='refund_pending' ORDER BY id DESC LIMIT 1", (int) $b->id ) );
+		$ok = nb_refund( $b, ctype_digit( $pend ) ? (int) $pend : null, 'nyt forsøg' );
 		$msg = $ok ? 'Refusion gennemført.' : 'Refusionen fejlede igen.';
-		if ( $ok ) { nb_transition( $b, array( 'refund_failed' ), 'refunded' ); }
+		if ( $ok ) { nb_transition( $b, array( 'refund_failed' ), ctype_digit( $pend ) ? 'cancelled' : 'refunded' ); }
 	} elseif ( 'complete' === $act ) {
 		$msg = nb_transition( $b, array( 'approved' ), 'completed' ) ? 'Markeret som gennemført.' : 'Kunne ikke ændre status.';
 	} elseif ( 'resend' === $act ) {

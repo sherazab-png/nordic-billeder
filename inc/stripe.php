@@ -101,9 +101,6 @@ function nb_handle_event( array $ev ) {
 			if ( 0 === strpos( (string) ( $o['client_reference_id'] ?? '' ), 'g_' ) ) { nb_gift_paid( substr( $o['client_reference_id'], 2 ), $o ); return; }
 			$b = nb_get( 'ref', $o['client_reference_id'] ?? ( $o['metadata']['nb_ref'] ?? '' ) );
 			if ( ! $b ) { nb_log( null, 'webhook_unknown', $ev['type'] ); return; }
-			// Det betalte beløb skal svare til bookingen (og valutaen, hvis udbyderen oplyser den).
-			if ( isset( $o['amount_total'] ) && (int) $o['amount_total'] !== (int) $b->amount ) { nb_log( $b->id, 'amount_mismatch', 'betalt ' . (int) $o['amount_total'] . ', booking ' . (int) $b->amount ); return; }
-			if ( ! empty( $o['currency'] ) && strtolower( (string) $o['currency'] ) !== strtolower( (string) $b->currency ) ) { nb_log( $b->id, 'amount_mismatch', 'valuta ' . $o['currency'] ); return; }
 			if ( ( $o['payment_status'] ?? '' ) === 'paid' ) { nb_mark_paid( $b, $o ); }
 			else { nb_log( $b->id, 'webhook_unpaid', (string) ( $o['payment_status'] ?? '' ) ); }
 			return;

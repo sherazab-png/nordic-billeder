@@ -314,6 +314,9 @@ function nb_status_label( $st ) {
 /* Betaling modtaget (fra webhook eller oprydning). Idempotent. */
 function nb_mark_paid( $b, $session ) {
 	if ( in_array( $b->status, array( 'paid', 'approved', 'completed', 'rejected', 'cancelled', 'refunded', 'conflict' ), true ) ) { return $b; }
+	// Det betalte beløb skal svare til bookingen (og valutaen, hvis udbyderen oplyser den). Gælder alle veje hertil.
+	if ( isset( $session['amount_total'] ) && (int) $session['amount_total'] !== (int) $b->amount ) { nb_log( $b->id, 'amount_mismatch', 'betalt ' . (int) $session['amount_total'] . ', booking ' . (int) $b->amount ); return $b; }
+	if ( ! empty( $session['currency'] ) && strtolower( (string) $session['currency'] ) !== strtolower( (string) $b->currency ) ) { nb_log( $b->id, 'amount_mismatch', 'valuta ' . $session['currency'] ); return $b; }
 	$pi = is_array( $session['payment_intent'] ?? null ) ? ( $session['payment_intent']['id'] ?? '' ) : (string) ( $session['payment_intent'] ?? '' );
 	$s = nb_settings();
 	$purge = gmdate( 'Y-m-d H:i:s', strtotime( $b->starts_utc . ' UTC' ) + (int) $s['purge_days'] * DAY_IN_SECONDS );
@@ -334,7 +337,11 @@ function nb_mark_paid( $b, $session ) {
 		$pi_obj = $pi ? nb_stripe( 'GET', 'payment_intents/' . rawurlencode( $pi ), array( 'expand' => array( 'latest_charge' ) ) ) : null;
 		if ( is_array( $pi_obj ) && ! empty( $pi_obj['latest_charge']['receipt_url'] ) ) { $GLOBALS['wpdb']->update( nb_t( 'bookings' ), array( 'receipt_url' => substr( $pi_obj['latest_charge']['receipt_url'], 0, 500 ) ), array( 'id' => $nb->id ) ); $nb = nb_get( 'id', $nb->id ); }
 		// Ydelser uden supplerende spørgsmål (Reumatologi, Osteoporose) får bekræftelsen med det samme.
-		if ( nb_bsvc( $nb )['visit'] ) { nb_mail_paid( $nb ); } else { nb_mail_confirmed( $nb ); }
+		if ( nb_bsvc( $nb )['visit'] ) {
+			nb_mail_paid( $nb );
+			// Svarene kom før betalingen blev registreret: send bekræftelsen nu, hvis svarene ikke kræver opfølgning.
+			if ( $nb->visit_at && ! nb_visit_flag( nb_decrypt( $nb->visit ), true ) ) { nb_mail_confirmed( $nb ); }
+		} else { nb_mail_confirmed( $nb ); }
 		// Klinikken får altid en mail ved hver ny betalt booking. Svarene på de supplerende spørgsmål sendes bagefter i en særskilt mail.
 		nb_mail_clinic_new( $nb );
 	}
