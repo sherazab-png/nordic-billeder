@@ -104,7 +104,7 @@
 		box.hidden = Q.length < 2;
 		q('#nbd-qbtns').innerHTML = Q.map(function (x) { var p = x.date.split('-'), dd = new Date(+p[0], +p[1] - 1, +p[2]); return '<button type="button" data-q="' + x.id + '" data-qd="' + x.date + '" data-qt="' + x.time + '">' + dd.toLocaleDateString('da-DK', { weekday: 'short', day: 'numeric', month: 'short' }) + ' kl. ' + x.time.replace(':', '.') + '</button>'; }).join('');
 	}
-	function sum(txt) { q('#nbd-st').textContent = txt || (sel.slot ? long(sel.date) + ' kl. ' + sel.time : 'Ikke valgt'); }
+	function sum(txt) { q('#nbd-st').textContent = txt || (sel.slot ? long(sel.date) + ' kl. ' + String(sel.time).replace(':', '.') : 'Ikke valgt'); }
 
 	function pay() {
 		busy = true; show(); err('');

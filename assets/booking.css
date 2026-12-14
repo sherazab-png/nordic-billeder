@@ -88,3 +88,6 @@
 .nbd-lnk{border:0;background:none;padding:0;font:inherit;color:var(--s);text-decoration:underline;cursor:pointer;font-weight:600}
 .nbd-first{color:inherit;font-weight:700;text-decoration:underline}
 @media(max-width:520px){.nbd-qbtns button{flex:1 1 45%;padding:8px 6px;font-size:13px}}
+.nbd .nbd-qbtns button:hover,.nbd .nbd-qbtns button:focus{background:#fff;color:var(--s);border-color:var(--s)}
+.nbd .nbd-qbtns button:focus-visible{outline:2px solid var(--s);outline-offset:2px}
+.nbd .nbd-lnk:hover,.nbd .nbd-lnk:focus{background:none;color:var(--s)}
