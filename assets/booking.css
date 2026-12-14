@@ -77,3 +77,14 @@
 .nbd-trust li:before{content:"\2713";color:#C79A5B;font-weight:700;margin-right:6px}
 /* Mobil: undgå at kalender og knapper går ud over boksen */
 .nbd-main>*,.nbd-cal>*{min-width:0}.nbd-cal table{table-layout:fixed}@media(max-width:520px){.nbd-cal button.d{max-width:none}.nbd-cal td{padding:1px}}
+/* Hurtigvalg, grupperede tider og links til næste ledige tid */
+.nbd-quick{margin:0 0 16px;padding:12px 14px;background:var(--bg2);border-radius:10px}
+.nbd-qlab{display:block;font-size:13px;font-weight:600;color:var(--m);margin:0 0 8px}
+.nbd-qbtns{display:flex;flex-wrap:wrap;gap:8px}
+.nbd-qbtns button{border:1px solid var(--l);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--s);cursor:pointer}
+.nbd-qbtns button:hover{border-color:var(--s)}
+.nbd-tg{grid-column:1/-1;margin:6px 0 0;font-size:13px;font-weight:600;color:var(--m)}
+.nbd-tg:first-child{margin-top:0}
+.nbd-lnk{border:0;background:none;padding:0;font:inherit;color:var(--s);text-decoration:underline;cursor:pointer;font-weight:600}
+.nbd-first{color:inherit;font-weight:700;text-decoration:underline}
+@media(max-width:520px){.nbd-qbtns button{flex:1 1 45%;padding:8px 6px;font-size:13px}}

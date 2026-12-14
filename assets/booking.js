@@ -9,6 +9,8 @@
 	var MON = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
 	function q(s) { return R.querySelector(s); }
 	function qa(s) { return R.querySelectorAll(s); }
+	// CPR-nr. står i trin 2 for ydelser uden supplerende spørgsmål, ellers i trin 4 efter betalingen.
+	var c2 = !!R.querySelector('[data-p="2"] #nbd-c');
 	function vs(n) { return Array.prototype.map.call(R.querySelectorAll('input[name=' + n + ']:checked'), function (e) { return e.value; }); }
 	function val(id) { var e = q('#' + id); return e ? e.value : ''; }
 	function visit() {
@@ -28,7 +30,7 @@
 
 	function valid() {
 		if (step === 1) { return !!sel.slot; }
-		if (step === 2) { return q('#nbd-n').value.trim().length > 1 && /\S+@\S+\.\S+/.test(q('#nbd-e').value) && q('#nbd-t').value.replace(/\D/g, '').length >= 8 && nbDob(q('#nbd-c').value) && q('#nbd-ok').checked; }
+		if (step === 2) { return q('#nbd-n').value.trim().length > 1 && /\S+@\S+\.\S+/.test(q('#nbd-e').value) && q('#nbd-t').value.replace(/\D/g, '').length >= 8 && (!c2 || nbDob(q('#nbd-c').value)) && q('#nbd-ok').checked; }
 		if (step === 4) {
 			var V = visit(), hv = V.hoejde > 197 || V.vaegt > 159;
 			q('[data-stop=g]').hidden = V.gravid !== 'ja'; q('[data-stop=hv]').hidden = !hv;
@@ -37,7 +39,7 @@
 				e.hidden = !on;
 			});
 			var txt = V.formaal.every(function (k) { return (V.formaaltekst[k] || '').trim().length > 2; });
-			return !busy && V.hoejde >= 100 && V.hoejde <= 230 && V.vaegt >= 30 && V.vaegt <= 300 && !!V.henvist && !!V.gravid && !!V.billed && V.formaal.length > 0 && txt && V.samtykke.length === 3;
+			return !busy && nbDob(q('#nbd-c').value) && V.hoejde >= 100 && V.hoejde <= 230 && V.vaegt >= 30 && V.vaegt <= 300 && !!V.henvist && !!V.gravid && !!V.billed && V.formaal.length > 0 && txt && V.samtykke.length === 3;
 		}
 		return !busy;
 	}
@@ -59,7 +61,10 @@
 			(j.slots || []).forEach(function (s) { (slots[s.date] = slots[s.date] || []).push(s); });
 			(j.full || []).forEach(function (d) { if (!slots[d]) { full[d] = 1; } });
 			cal(); times();
-			q('#nbd-none').hidden = Object.keys(slots).length > 0;
+			var none = q('#nbd-none'), nx = j.next;
+			none.hidden = Object.keys(slots).length > 0;
+			none.innerHTML = nx ? 'Ingen ledige tider i denne måned. Næste ledige tid: <button type="button" class="nbd-lnk" data-q="' + nx.id + '" data-qd="' + nx.date + '" data-qt="' + nx.time + '">' + long(nx.date) + ' kl. ' + nx.time.replace(':', '.') + '</button>' : 'Ingen ledige tider i denne måned. Prøv næste måned, eller ring til os.';
+			if (sel.slot && !(slots[sel.date] || []).some(function (x) { return x.id === sel.slot; })) { sel.slot = null; sum(); }
 		}).catch(function () { err('Ledige tider kunne ikke hentes. Prøv igen, eller ring til os.'); })
 			.then(function () { q('#nbd-days').classList.remove('nbd-load'); });
 	}
@@ -80,13 +85,30 @@
 		if (sel.date && full[sel.date] && !slots[sel.date]) { box.innerHTML = '<p class="nbd-full">Fuldt booket. Vælg en anden dag.</p>'; q('#nbd-dlab').textContent = long(sel.date); return; }
 		if (!sel.date || !slots[sel.date]) { box.innerHTML = ''; q('#nbd-dlab').textContent = 'Vælg en dag'; return; }
 		q('#nbd-dlab').textContent = 'Ledige tider ' + long(sel.date);
-		box.innerHTML = slots[sel.date].map(function (s) { return '<button type="button" data-t="' + s.id + '"' + (sel.slot === s.id ? ' class="sel"' : '') + '>' + s.time + '</button>'; }).join('');
+		var btn = function (s) { return '<button type="button" data-t="' + s.id + '"' + (sel.slot === s.id ? ' class="sel"' : '') + '>' + s.time + '</button>'; }, L = slots[sel.date];
+		if (L.length <= 8) { box.innerHTML = L.map(btn).join(''); return; }
+		// Mange tider: del op i formiddag, eftermiddag og aften.
+		var G = [['Formiddag', function (t) { return t < '12:00'; }], ['Eftermiddag', function (t) { return t >= '12:00' && t < '17:00'; }], ['Aften', function (t) { return t >= '17:00'; }]];
+		box.innerHTML = G.map(function (g) { var x = L.filter(function (s) { return g[1](s.time); }); return x.length ? '<p class="nbd-tg">' + g[0] + '</p>' + x.map(btn).join('') : ''; }).join('');
+	}
+	// Hop til en bestemt ledig tid (hurtigvalg, "Første ledige tid" eller "Næste ledige tid").
+	function jump(id, d, t) {
+		if (step !== 1) { step = 1; show(); }
+		var p = d.split('-'); view = new Date(+p[0], +p[1] - 1, 1);
+		sel.date = d; sel.slot = id; sel.time = t; sum(); load(); show();
+		q('#nbd-flow').scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+	function quick() {
+		var Q = NB.quick || [], box = q('#nbd-quick');
+		if (!box) { return; }
+		box.hidden = Q.length < 2;
+		q('#nbd-qbtns').innerHTML = Q.map(function (x) { var p = x.date.split('-'), dd = new Date(+p[0], +p[1] - 1, +p[2]); return '<button type="button" data-q="' + x.id + '" data-qd="' + x.date + '" data-qt="' + x.time + '">' + dd.toLocaleDateString('da-DK', { weekday: 'short', day: 'numeric', month: 'short' }) + ' kl. ' + x.time.replace(':', '.') + '</button>'; }).join('');
 	}
 	function sum(txt) { q('#nbd-st').textContent = txt || (sel.slot ? long(sel.date) + ' kl. ' + sel.time : 'Ikke valgt'); }
 
 	function pay() {
 		busy = true; show(); err('');
-		post('hold', { slot_id: sel.slot, page: NB.page, t: NB.t, hp: q('#nbd-hp').value, name: q('#nbd-n').value, email: q('#nbd-e').value, phone: q('#nbd-t').value, cpr: q('#nbd-c').value, gift: gift, accept: q('#nbd-ok').checked, method: (q('input[name=nbpm]:checked') || {}).value || '' })
+		post('hold', { slot_id: sel.slot, page: NB.page, t: NB.t, hp: q('#nbd-hp').value, name: q('#nbd-n').value, email: q('#nbd-e').value, phone: q('#nbd-t').value, cpr: c2 ? q('#nbd-c').value : '', gift: gift, accept: q('#nbd-ok').checked, method: (q('input[name=nbpm]:checked') || {}).value || '' })
 			.then(function (x) {
 				if (x.ok && x.j.url) { window.location.href = x.j.url; return; }
 				busy = false;
@@ -97,7 +119,7 @@
 	}
 	function sendVisit() {
 		busy = true; show(); err('');
-		post('visit', { ref: ref, visit: visit() })
+		post('visit', { ref: ref, cpr: q('#nbd-c').value, visit: visit() })
 			.then(function (x) {
 				busy = false;
 				if (x.ok) {
@@ -111,7 +133,8 @@
 	}
 
 	R.addEventListener('click', function (e) {
-		var b = e.target.closest('button'); if (!b || !R.contains(b)) { return; }
+		var b = e.target.closest('button, a[data-q]'); if (!b || !R.contains(b)) { return; }
+		if (b.dataset.q) { e.preventDefault(); jump(+b.dataset.q, b.dataset.qd, b.dataset.qt); return; }
 		if (b.dataset.m) { view.setMonth(view.getMonth() + (+b.dataset.m)); sel.date = null; load(); return; }
 		if (b.dataset.d) { sel.date = b.dataset.d; cal(); times(); show(); return; }
 		if (b.dataset.t) { sel.slot = +b.dataset.t; sel.time = b.textContent; times(); sum(); show(); return; }
@@ -169,7 +192,11 @@
 		if (history.replaceState) { history.replaceState(null, '', location.pathname); }
 		load();
 	} else {
+		// Åbn kalenderen på den første ledige dag, så tiderne står klar med det samme.
+		var F = (NB.quick || [])[0];
+		if (F) { var fp = F.date.split('-'); view = new Date(+fp[0], +fp[1] - 1, 1); sel.date = F.date; }
 		load();
 	}
+	quick();
 	show();
 })();

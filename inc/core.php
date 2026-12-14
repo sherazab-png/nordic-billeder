@@ -222,6 +222,18 @@ function nb_full_days( $from, $to, $svc = 'dexa' ) {
 	return $out;
 }
 
+/* CPR-nr. som ddmmåå-xxxx, eller '' hvis ugyldigt (datoen skal findes). */
+function nb_cpr_norm( $v ) {
+	$v = preg_replace( '/\s/', '', (string) $v );
+	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})-?(\d{4})$/', $v, $m ) || ! checkdate( (int) $m[2], (int) $m[1], 2000 ) ) { return ''; }
+	return $m[1] . $m[2] . $m[3] . '-' . $m[4];
+}
+/* De næste ledige tider (til hurtigvalg og "Første ledige tid"). */
+function nb_quick_slots( $svc = 'dexa', $n = 4 ) {
+	if ( ! nb_svc_on( $svc ) ) { return array(); }
+	return array_slice( nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 120 * DAY_IN_SECONDS, nb_tz() ), $svc ), 0, $n );
+}
+
 /* Første ledige tid de næste 60 dage, som tekst ("søndag 6. december kl. 08.00"), eller '' hvis ingen. */
 function nb_next_slot_label( $svc = 'dexa' ) {
 	$f = nb_free_slots( wp_date( 'Y-m-d', null, nb_tz() ), wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS, nb_tz() ), $svc );

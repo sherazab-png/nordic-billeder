@@ -15,7 +15,7 @@ function nb_front_cfg( $svc ) {
 			'trust' => array( 'Rapport inden for 24 timer', 'Ingen henvisning' ),
 			'chk' => array( 'Helkrops DEXA-scanning', 'Fedtprocent og fedtfordeling', 'Estimat af visceralt fedt', 'Segmentanalyse (arme/ben/torso)', 'Muskelmasse og muskelbalance', 'Knoglemineralindhold', 'Skriftlig rapport inden for 24 timer' ),
 			'alt' => 'Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op?',
-			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår. Er scanningen ikke egnet for dig, kontakter vi dig og refunderer hele beløbet.',
+			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen oplyser du dit CPR-nr. og besvarer nogle korte supplerende spørgsmål, som en læge gennemgår. Er scanningen ikke egnet for dig, kontakter vi dig og refunderer hele beløbet.',
 			'refund' => 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.',
 			'dur' => 'Selve scanningen tager ca. 10 minutter',
 			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, tynd beklædning uden metaldele, fx leggings, shorts og T-shirt, og medbring dit sygesikringsbevis. Du får en samlet vejledning i din bekræftelse.',
@@ -63,7 +63,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_style( 'nordic-booking', plugins_url( 'assets/booking.css', NB_DIR . '/nordic-booking.php' ), array(), NB_VER );
 	wp_enqueue_script( 'nordic-booking', plugins_url( 'assets/booking.js', NB_DIR . '/nordic-booking.php' ), array(), NB_VER, true );
 	$s = nb_settings();
-	wp_localize_script( 'nordic-booking', 'NB', array( 'api' => esc_url_raw( rest_url( 'nordic-booking/v1/' ) ), 'page' => get_queried_object_id(), 't' => time(), 'svc' => nb_page_svc( get_queried_object_id() ), 'visit' => (bool) nb_svc( nb_page_svc( get_queried_object_id() ) )['visit'], 'price' => (int) nb_svc( nb_page_svc( get_queried_object_id() ) )['price_ore'] ) );
+	wp_localize_script( 'nordic-booking', 'NB', array( 'api' => esc_url_raw( rest_url( 'nordic-booking/v1/' ) ), 'page' => get_queried_object_id(), 't' => time(), 'svc' => nb_page_svc( get_queried_object_id() ), 'visit' => (bool) nb_svc( nb_page_svc( get_queried_object_id() ) )['visit'], 'price' => (int) nb_svc( nb_page_svc( get_queried_object_id() ) )['price_ore'], 'quick' => nb_quick_slots( nb_page_svc( get_queried_object_id() ) ) ) );
 } );
 
 add_shortcode( 'nordic_booking', function ( $atts ) {
@@ -82,7 +82,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 		<h1><?php echo esc_html( $cf['h1'] ); ?></h1>
 		<p class="nbd-lead"><?php echo esc_html( $cf['lead'] ); ?></p>
 		<span class="nbd-price"><?php echo esc_html( $price ); ?></span>
-		<?php $nx = nb_next_slot_label( $sv['key'] ); if ( $nx ) : ?><p class="nbd-next"><span class="nbd-dot" aria-hidden="true"></span>Første ledige tid: <b><?php echo esc_html( $nx ); ?></b></p><?php endif; ?>
+		<?php $nx = nb_next_slot_label( $sv['key'] ); $q1 = nb_quick_slots( $sv['key'], 1 ); if ( $nx && $q1 ) : ?><p class="nbd-next"><span class="nbd-dot" aria-hidden="true"></span>Første ledige tid: <a href="#nbd-flow" class="nbd-first" data-q="<?php echo (int) $q1[0]['id']; ?>" data-qd="<?php echo esc_attr( $q1[0]['date'] ); ?>" data-qt="<?php echo esc_attr( $q1[0]['time'] ); ?>"><?php echo esc_html( $nx ); ?></a></p><?php endif; ?>
 		<ul class="nbd-trust"><li>Betal med <?php echo esc_html( 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller kort' : 'kort' ); ?></li><?php foreach ( $cf['trust'] as $t ) { echo '<li>' . esc_html( $t ) . '</li>'; } ?></ul>
 	</div>
 	<ul class="nbd-chk">
@@ -98,6 +98,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 		<div>
 			<section class="nbd-pane" data-p="1">
 				<h2>Vælg tid</h2>
+				<div class="nbd-quick" id="nbd-quick" hidden><span class="nbd-qlab">Næste ledige tider</span><div class="nbd-qbtns" id="nbd-qbtns"></div></div>
 				<div class="nbd-cal">
 					<div>
 						<div class="nbd-row" style="border:0;margin:0"><button type="button" class="b sec" data-m="-1" aria-label="Forrige måned">&lsaquo;</button><b id="nbd-mon" aria-live="polite"></b><button type="button" class="b sec" data-m="1" aria-label="Næste måned">&rsaquo;</button></div>
@@ -115,7 +116,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 				<div class="fld"><label for="nbd-n">Navn</label><input id="nbd-n" type="text" autocomplete="name" maxlength="190"></div>
 				<div class="fld"><label for="nbd-e">E-mail</label><input id="nbd-e" type="email" autocomplete="email" maxlength="190"></div>
 				<div class="fld"><label for="nbd-t">Telefon</label><input id="nbd-t" type="tel" autocomplete="tel" maxlength="20"></div>
-				<div class="fld"><label for="nbd-c">CPR-nr. (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h nbd-c-e"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Bindestregen kommer af sig selv. Behandles fortroligt og sendes ikke til betalingsudbyderen.</span><span class="nbd-hint" id="nbd-c-e" role="alert" style="color:#B42318" hidden>Skriv alle 10 cifre i dit CPR-nr., fx 010180-1234.</span></div>
+				<?php if ( ! $vis ) : ?><div class="fld"><label for="nbd-c">CPR-nr. (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h nbd-c-e"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Bindestregen kommer af sig selv. Behandles fortroligt og sendes ikke til betalingsudbyderen.</span><span class="nbd-hint" id="nbd-c-e" role="alert" style="color:#B42318" hidden>Skriv alle 10 cifre i dit CPR-nr., fx 010180-1234.</span></div><?php endif; ?>
 				<div class="nbd-hp" aria-hidden="true"><label>Lad dette felt stå tomt <input id="nbd-hp" type="text" tabindex="-1" autocomplete="off"></label></div>
 				<div class="nbd-info" style="background:var(--bg2)"><b>Før du betaler:</b> <?php echo esc_html( $cf['before'] ); ?></div>
 				<label class="opt" style="margin-top:12px"><input type="checkbox" id="nbd-ok"> <span>Jeg har læst <?php echo $terms; // phpcs:ignore ?> samt <?php echo $priv; // phpcs:ignore ?>.</span></label>
@@ -124,7 +125,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 				<h2>Betaling</h2>
 				<p><?php if ( 'mobilepay+sumup' === nb_provider() ) : ?>Vælg MobilePay eller betalingskort. Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_where() ); ?>.<?php else : ?>Du sendes videre til en sikker betalingsside hos <?php echo esc_html( nb_pay_name() ); ?>, hvor du kan betale med <?php echo esc_html( nb_pay_hint() ); ?>.<?php endif; ?></p>
 				<?php echo nb_method_picker(); // phpcs:ignore ?>
-				<div class="nbd-info">Beløbet trækkes nu. <?php echo $vis ? 'Bagefter besvarer du nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail.' : 'Bagefter får du en bekræftelse på e-mail.'; ?> <b><?php echo esc_html( $cf['refund'] ); ?></b></div>
+				<div class="nbd-info">Beløbet trækkes nu. <?php echo $vis ? 'Bagefter oplyser du dit CPR-nr. og besvarer nogle korte supplerende spørgsmål, og du får en bekræftelse på e-mail.' : 'Bagefter får du en bekræftelse på e-mail.'; ?> <b><?php echo esc_html( $cf['refund'] ); ?></b></div>
 				<p class="nbd-hint">Betalingsoplysninger indtastes kun hos <?php echo esc_html( 'mobilepay+sumup' === nb_provider() ? 'MobilePay eller SumUp' : nb_pay_name() ); ?> og gemmes aldrig hos os. Tiden holdes til dig i 30 minutter, mens du betaler.</p>
 				<?php if ( 'dexa' === $sv['key'] ) : ?><details class="nbd-gift" id="nbd-gift"><summary>Har du et gavekort?</summary>
 					<div class="fld" style="margin-top:10px"><label for="nbd-g">Gavekortets kode</label><div style="display:flex;gap:8px"><input id="nbd-g" type="text" autocomplete="off" maxlength="14" placeholder="DEXA-XXXX-XXXX" style="text-transform:uppercase"><button type="button" class="b sec" id="nbd-gchk">Brug</button></div><span class="nbd-hint" id="nbd-gmsg" aria-live="polite"></span></div>
@@ -132,7 +133,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 			</section>
 			<?php if ( $vis ) : ?><section class="nbd-pane" data-p="4" hidden>
 				<h2>Supplerende spørgsmål</h2>
-				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Besvar de supplerende spørgsmål. Det tager kun et par minutter.</p>
+				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Oplys dit CPR-nr. og besvar de supplerende spørgsmål. Det tager kun et par minutter.</p>
 				<p class="nbd-hint" style="margin:0 0 14px">Det er et krav i strålebeskyttelseslovgivningen, at en DEXA-scanning skal være berettiget. Dine svar læses kun af klinikkens sundhedspersonale.</p>
 				<?php echo nb_visit_form_html(); // phpcs:ignore ?>
 			</section><?php endif; ?>
