@@ -125,6 +125,27 @@ function nb_activate() {
 	update_option( 'nb_db_ver', NB_VER );
 }
 
+/* Opret bookingsiden på et nyt site (sættes med option nb_make_pages). Siden får noindex, indtil den lanceres.
+   Personaleroller (option nb_staff_roles) får adgang til bookinger og helbredsoplysninger. */
+add_action( 'init', function () {
+	$mk = get_option( 'nb_make_pages' );
+	if ( is_array( $mk ) && $mk ) {
+		foreach ( $mk as $slug => $x ) {
+			if ( ! is_string( $slug ) || ! preg_match( '/^[a-z0-9-]+$/', $slug ) || get_page_by_path( $slug ) ) { continue; }
+			$pid = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $slug, 'post_title' => (string) ( $x['title'] ?? $slug ), 'post_content' => (string) ( $x['content'] ?? '[nordic_booking]' ) ) );
+			if ( $pid && ! is_wp_error( $pid ) && ! empty( $x['noindex'] ) ) { update_post_meta( $pid, 'rank_math_robots', array( 'noindex', 'nofollow' ) ); }
+			nb_log( null, 'page_created', $slug . ' ' . (int) $pid );
+		}
+		delete_option( 'nb_make_pages' );
+	}
+	$roles = get_option( 'nb_staff_roles' );
+	if ( is_array( $roles ) && $roles ) {
+		foreach ( $roles as $rn ) { $r = get_role( (string) $rn ); if ( $r ) { $r->add_cap( 'nb_manage' ); $r->add_cap( 'nb_view_health' ); } }
+		nb_log( null, 'roles', implode( ', ', $roles ) );
+		delete_option( 'nb_staff_roles' );
+	}
+}, 21 );
+
 /* Kun på dev: testsider til de nye ydelser. Oprettes på init, når WordPress er klar. */
 add_action( 'init', function () {
 	if ( false === strpos( home_url(), '//dev.' ) || get_option( 'nb_dev_pages' ) ) { return; }
