@@ -155,6 +155,18 @@ add_action( 'init', function () {
 	update_option( 'nb_dev_pages', 1 );
 }, 20 );
 
+/* Kun på dev, én gang: slet alle gamle testbookinger (godkendt af Sheraz 14.12.2026). */
+add_action( 'init', function () {
+	if ( false === strpos( home_url(), '//dev.' ) || get_option( 'nb_purge_test_1214' ) ) { return; }
+	global $wpdb; $B = nb_t( 'bookings' ); $S = nb_t( 'slots' ); $L = nb_t( 'log' );
+	$n = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $B" );
+	$wpdb->query( "UPDATE $S SET booking_id=NULL, held_until=NULL WHERE booking_id IS NOT NULL" );
+	$wpdb->query( "DELETE FROM $L WHERE booking_id IS NOT NULL" );
+	$wpdb->query( "DELETE FROM $B" );
+	update_option( 'nb_purge_test_1214', $n );
+	nb_log( null, 'dev_purge', $n . ' testbookinger slettet' );
+}, 22 );
+
 add_filter( 'cron_schedules', function ( $s ) { $s['nb_5min'] = array( 'interval' => 300, 'display' => 'Hvert 5. minut' ); return $s; } );
 
 function nb_now() { return gmdate( 'Y-m-d H:i:s' ); }
