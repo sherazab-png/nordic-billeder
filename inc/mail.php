@@ -11,7 +11,14 @@ function nb_send( $b, $kind, $to, $subject, $body, $html = false ) {
 	}
 	return $ok;
 }
-function nb_visit_link( $b ) { $s = nb_settings(); return add_query_arg( array( 'nb' => 'visit', 'ref' => $b->ref ), $s['page_url'] ?: home_url( '/' ) ); }
+/* Bookingsidens adresse: den gemte, ellers den udgivne side med [nordic_booking] (DEXA), ellers forsiden. */
+function nb_booking_page_url() {
+	$s = nb_settings(); if ( $s['page_url'] ) { return $s['page_url']; }
+	global $wpdb;
+	$id = (int) $wpdb->get_var( "SELECT ID FROM {$wpdb->posts} WHERE post_type='page' AND post_status='publish' AND post_content LIKE '%[nordic_booking]%' ORDER BY ID LIMIT 1" );
+	return $id ? get_permalink( $id ) : home_url( '/' );
+}
+function nb_visit_link( $b ) { return add_query_arg( array( 'nb' => 'visit', 'ref' => $b->ref ), nb_booking_page_url() ); }
 function nb_sig( $b = null ) { $s = nb_settings(); $a = $b ? preg_replace( '/^[^\n]*/', nb_bsvc( $b )['clinic'], (string) $s['address'] ) : $s['address']; return "\n\nVenlig hilsen\n" . $a . "\nTlf. " . $s['phone']; }
 
 function nb_mail_paid( $b ) {

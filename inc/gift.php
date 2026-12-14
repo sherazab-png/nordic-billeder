@@ -113,7 +113,7 @@ function nb_gift_view_url( $g ) { $s = nb_settings(); return add_query_arg( arra
 
 function nb_mail_gift( $g ) {
 	$s = nb_settings(); $c = nb_decrypt( $g->code_enc );
-	$book = $s['page_url'] ?: home_url( '/' );
+	$book = nb_booking_page_url();
 	return wp_mail( $g->buyer_email, 'Dit gavekort til ' . $s['product'],
 		"Hej " . $g->buyer_name . "\n\nTak for dit køb. Her er gavekortet" . ( $g->recipient ? ' til ' . $g->recipient : '' ) . ":\n\n"
 		. "Gavekort: 1 x " . $s['product'] . "\nKode: " . ( $c['code'] ?? '' ) . "\nGyldigt til og med: " . nb_local( $g->expires_at, 'd.m.Y' ) . "\n\n"
