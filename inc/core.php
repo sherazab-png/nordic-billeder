@@ -333,7 +333,8 @@ function nb_refund( $b, $amount, $reason ) {
 	$amt = null === $amount ? $left : min( (int) $amount, $left );
 	if ( $amt <= 0 ) { return true; }
 	$n = (int) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT COUNT(*) FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='refund'", $b->id ) );
-	$r = nb_stripe( 'POST', 'refunds', array( 'payment_intent' => $b->pi_id, 'amount' => $amt, 'metadata' => array( 'nb_ref' => $b->ref ) ), 'nb-rf-' . $b->ref . '-' . $n . '-' . $amt );
+	// full = hele det betalte beløb refunderes på én gang (SumUp: uden beløb i kaldet, som SumUp anbefaler).
+	$r = nb_stripe( 'POST', 'refunds', array( 'payment_intent' => $b->pi_id, 'amount' => $amt, 'full' => ( 0 === (int) $b->refunded && $amt === (int) $b->amount ), 'metadata' => array( 'nb_ref' => $b->ref ) ), 'nb-rf-' . $b->ref . '-' . $n . '-' . $amt );
 	if ( is_wp_error( $r ) ) { nb_log( $b->id, 'refund_error', $r->get_error_message() ); return false; }
 	// Kumulativt beløb (samme tal som Stripes amount_refunded), så en webhook, der når frem først, ikke giver dobbelttælling.
 	$GLOBALS['wpdb']->query( $GLOBALS['wpdb']->prepare( 'UPDATE ' . nb_t( 'bookings' ) . ' SET refunded=LEAST(amount, GREATEST(refunded, %d)), updated_at=%s WHERE id=%d', (int) $b->refunded + $amt, nb_now(), $b->id ) );

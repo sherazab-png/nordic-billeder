@@ -80,6 +80,7 @@ function nb_su_to_cs( array $co ) {
 		'payment_intent'      => $txn,
 		'transaction_code'    => $code,
 		'amount_total'        => (int) round( (float) ( $co['amount'] ?? 0 ) * 100 ),
+		'currency'            => strtolower( (string) ( $co['currency'] ?? '' ) ),
 	);
 }
 
@@ -117,7 +118,8 @@ function nb_sumup_compat( $method, $path, $p ) {
 	}
 	if ( 'POST' === $method && 'refunds' === $path ) {
 		$txn = (string) $p['payment_intent'];
-		$body = isset( $p['amount'] ) ? array( 'amount' => (int) $p['amount'] ) : new stdClass();
+		// SumUp: uden beløb = fuld refusion. Delvis refusion angives i kroner (hovedenhed, fx 499 eller 499.5), ikke i øre.
+		$body = ( ! isset( $p['amount'] ) || ! empty( $p['full'] ) ) ? null : array( 'amount' => round( (int) $p['amount'] / 100, 2 ) );
 		$r = nb_su_req( 'POST', 'v1.0/merchants/' . rawurlencode( nb_su_mc() ) . '/payments/' . rawurlencode( $txn ) . '/refunds', $body );
 		if ( is_wp_error( $r ) ) { return $r; }
 		// SumUp sender ingen refusions-webhook. Ved gavekort markeres refusionen i gift.php, ved booking i nb_refund().
