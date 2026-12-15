@@ -75,7 +75,6 @@ function nb_visit_parse( array $v ) {
 	if ( ! $d['formaal'] ) { return new WP_Error( 'nb_val', 'Vælg mindst ét formål med scanningen.' ); }
 	foreach ( $d['formaal'] as $k ) {
 		$x = mb_substr( sanitize_textarea_field( (string) ( $v['formaaltekst'][ $k ] ?? '' ) ), 0, 1000 );
-		if ( mb_strlen( trim( $x ) ) < 3 ) { return new WP_Error( 'nb_val', 'Beskriv kort: ' . $o['formaal'][ $k ][0] . '.' ); }
 		$d['formaaltekst'][ $k ] = $x;
 	}
 	if ( count( $d['samtykke'] ) !== count( $o['samtykke'] ) ) { return new WP_Error( 'nb_val', 'Sæt kryds ved alle tre punkter under samtykke og bekræftelse.' ); }
@@ -106,7 +105,7 @@ function nb_visit_lines( $v ) {
 	$L[] = array( 'DXA/røntgen/CT seneste 12 mdr.', $o['billed'][ $v['billed'] ] . ( $v['billedtekst'] ? ': ' . $v['billedtekst'] : '' ) );
 	$L[] = array( 'Helbred', $v['helbred'] ? implode( '; ', array_map( function ( $k ) use ( $o ) { return trim( explode( ' - ', $o['helbred'][ $k ] )[0] ); }, $v['helbred'] ) ) : 'Intet af det nævnte' );
 	if ( $v['helbredtekst'] ) { $L[] = array( 'Helbred, beskrivelse', $v['helbredtekst'] ); }
-	foreach ( $v['formaal'] as $k ) { $L[] = array( 'Formål: ' . $o['formaal'][ $k ][0], $v['formaaltekst'][ $k ] ?? '' ); }
+	foreach ( $v['formaal'] as $k ) { $L[] = array( 'Formål: ' . $o['formaal'][ $k ][0], '' !== trim( (string) ( $v['formaaltekst'][ $k ] ?? '' ) ) ? $v['formaaltekst'][ $k ] : '(ikke uddybet)' ); }
 	$L[] = array( 'Samtykke og bekræftelse', count( $v['samtykke'] ) === count( $o['samtykke'] ) ? 'Alle tre punkter bekræftet' : 'Ufuldstændigt' );
 	$L[] = array( 'Øvrige bemærkninger', '' !== $v['note'] ? $v['note'] : '(ingen)' );
 	return $L;

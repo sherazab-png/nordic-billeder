@@ -38,8 +38,7 @@
 				var k = e.dataset.if, on = k === 'henvist' ? V.henvist === 'ja' : k === 'billed' ? V.billed === 'ja' : k === 'helbred' ? V.helbred.length > 0 : V.formaal.indexOf(k.slice(2)) > -1;
 				e.hidden = !on;
 			});
-			var txt = V.formaal.every(function (k) { return (V.formaaltekst[k] || '').trim().length > 2; });
-			return !busy && nbDob(q('#nbd-c').value) && V.hoejde >= 100 && V.hoejde <= 230 && V.vaegt >= 30 && V.vaegt <= 300 && !!V.henvist && !!V.gravid && !!V.billed && V.formaal.length > 0 && txt && V.samtykke.length === 3;
+			return !busy && nbDob(q('#nbd-c').value) && V.hoejde >= 100 && V.hoejde <= 230 && V.vaegt >= 30 && V.vaegt <= 300 && !!V.henvist && !!V.gravid && !!V.billed && V.formaal.length > 0 && V.samtykke.length === 3;
 		}
 		return !busy;
 	}
