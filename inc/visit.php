@@ -50,11 +50,11 @@ function nb_visit_form_html() {
 		. '<div class="fld" data-if="billed" hidden><label for="nbv-billedtekst">Hvilken undersøgelse, og hvornår (cirka)?</label><input id="nbv-billedtekst" type="text" maxlength="200"></div>';
 	$h .= '<h3>3. Helbred</h3><fieldset><legend>Sæt kryds ved det, der passer. Passer intet, så gå videre til afsnit 4.</legend>';
 	foreach ( $o['helbred'] as $k => $l ) { $h .= $check( 'nbv_helbred', $k, $l ); }
-	$h .= '</fieldset><div class="fld" data-if="helbred" hidden><label for="nbv-helbredtekst">Beskriv kort: Hvilken sygdom, behandling eller hvilke symptomer drejer det sig om, og hvem har anbefalet undersøgelsen (fx din egen læge)?</label><textarea id="nbv-helbredtekst" rows="3" maxlength="1000"></textarea></div>';
+	$h .= '</fieldset><div class="fld" data-if="helbred" hidden><label for="nbv-helbredtekst">Beskriv kort: Hvilken sygdom, behandling eller hvilke symptomer drejer det sig om, og hvem har anbefalet undersøgelsen (fx din egen læge)?</label><textarea id="nbv-helbredtekst" rows="3" maxlength="1000" placeholder="Uddyb gerne her - fx hvilken sygdom eller behandling, og hvem der har anbefalet scanningen."></textarea></div>';
 	$h .= '<h3>4. Sundhedstjek, træning og livsstil</h3><p class="nbd-hint">Dine svar hjælper klinikkens læge med at vurdere, om scanningen er relevant for dig.</p><fieldset><legend>Hvad er formålet med din scanning?</legend>';
 	foreach ( $o['formaal'] as $k => $l ) { $h .= $check( 'nbv_formaal', $k, $l[0] ); }
 	$h .= '</fieldset>';
-	foreach ( $o['formaal'] as $k => $l ) { $h .= '<div class="fld" data-if="f-' . $k . '" hidden><label for="nbv-f-' . $k . '">' . esc_html( $l[1] ) . '</label><textarea id="nbv-f-' . $k . '" rows="3" maxlength="1000"></textarea></div>'; }
+	foreach ( $o['formaal'] as $k => $l ) { $h .= '<div class="fld" data-if="f-' . $k . '" hidden><label for="nbv-f-' . $k . '">' . esc_html( $l[1] ) . '</label><textarea id="nbv-f-' . $k . '" rows="3" maxlength="1000" placeholder="Uddyb gerne her med et par linjer - det hjælper lægen med at vurdere din scanning."></textarea></div>'; }
 	$h .= '<h3>5. Samtykke og bekræftelse</h3><fieldset><legend class="screen-reader-text">Samtykke</legend>';
 	foreach ( $o['samtykke'] as $k => $l ) { $h .= $check( 'nbv_samtykke', $k, $l ); }
 	$h .= '</fieldset><div class="fld"><label for="nbv-note">Øvrige bemærkninger (valgfrit)</label><textarea id="nbv-note" rows="3" maxlength="1000"></textarea></div>';

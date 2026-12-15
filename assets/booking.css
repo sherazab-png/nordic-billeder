@@ -91,3 +91,5 @@
 .nbd .nbd-qbtns button:hover,.nbd .nbd-qbtns button:focus{background:#fff;color:var(--s);border-color:var(--s)}
 .nbd .nbd-qbtns button:focus-visible{outline:2px solid var(--s);outline-offset:2px}
 .nbd .nbd-lnk:hover,.nbd .nbd-lnk:focus{background:none;color:var(--s)}
+
+.nbd textarea::placeholder,.nbd input::placeholder{color:#8a93a3;opacity:1;font-style:normal}
