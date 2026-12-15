@@ -234,6 +234,6 @@ function nb_admin_test() {
 function nb_refund_hint( $id ) {
 	global $wpdb;
 	$e = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT detail FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='refund_error' ORDER BY id DESC LIMIT 1", (int) $id ) );
-	if ( false !== stripos( $e, 'balance' ) ) { return ' SumUp har ikke nok saldo endnu: betalingen er ikke afregnet til kontoen, eller saldoen er udbetalt. Tryk "Prøv refusion igen", når betalingen er afregnet (typisk næste hverdag) og før næste udbetaling. Patienten får besked, når refusionen er gennemført.'; }
+	if ( false !== stripos( $e, 'balance' ) ) { return ' SumUp har ikke nok saldo: saldoen til udbetaling skal dække hele refusionen, men SumUps gebyr er trukket fra betalingen, og tidligere salg kan være udbetalt. Tryk "Prøv refusion igen", når der er kommet flere salg på saldoen (fx kortbetalinger i klinikken), og før næste udbetaling. Patienten får besked, når refusionen er gennemført.'; }
 	return ' Se historikken nederst. Fejl: ' . ( '' !== $e ? $e : 'ukendt' ) . '.';
 }
