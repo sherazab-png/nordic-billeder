@@ -55,7 +55,7 @@ function nb_do_action( $b, $act, $amt = null ) {
 			if ( $ok && $nb->gift_id ) { nb_gift_mark_refunded( $nb->gift_id, 'afvist' ); }
 			if ( ! $ok ) { nb_transition( $nb, array( 'rejected' ), 'refund_failed' ); }
 			nb_release_slot( $nb );
-			$msg = $ok ? ( nb_mail_rejected( nb_get( 'id', $id ) ) ? 'Afvist, refunderet og patienten informeret.' : 'Afvist og refunderet, men e-mailen fejlede.' ) : 'Afvist, men refusionen fejlede. Se loggen og refunder i ' . nb_pay_name() . '.';
+			$msg = $ok ? ( nb_mail_rejected( nb_get( 'id', $id ) ) ? 'Afvist, refunderet og patienten informeret.' : 'Afvist og refunderet, men e-mailen fejlede.' ) : 'Afvist, men refusionen fejlede.' . nb_refund_hint( $id );
 		} else { $msg = 'Kunne ikke afvise (status er ændret).'; }
 	} elseif ( 'cancel' === $act ) {
 		$nb = nb_transition( $b, array( 'paid', 'approved' ), 'cancelled', array( 'decided_at' => nb_now(), 'decided_by' => get_current_user_id() ) );
@@ -65,16 +65,24 @@ function nb_do_action( $b, $act, $amt = null ) {
 			if ( ! $ok ) { nb_transition( $nb, array( 'cancelled' ), 'refund_failed' ); nb_log( $id, 'refund_pending', null === $amt ? 'fuld' : (string) (int) $amt ); }
 			nb_release_slot( $nb );
 			$nb = nb_get( 'id', $id );
-			nb_mail_cancelled( $nb, (int) $nb->refunded );
-			$msg = $ok ? 'Afbestilt. Refunderet: ' . number_format( $nb->refunded / 100, 2, ',', '.' ) . ' kr.' : 'Afbestilt, men refusionen fejlede. Se loggen.';
+			if ( $ok ) { nb_mail_cancelled( $nb, (int) $nb->refunded ); } // Ved fejl sendes mailen, når refusionen lykkes.
+			$msg = $ok ? 'Afbestilt. Refunderet: ' . number_format( $nb->refunded / 100, 2, ',', '.' ) . ' kr.' : 'Afbestilt, men refusionen fejlede.' . nb_refund_hint( $id );
 		} else { $msg = 'Kunne ikke afbestille (status er ændret).'; }
 	} elseif ( 'retry_refund' === $act && 'refund_failed' === $b->status ) {
 		// Samme beløb som det oprindelige forsøg (fx 499 kr. ved afbestilling med gebyr), ellers hele beløbet.
 		global $wpdb;
 		$pend = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT detail FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='refund_pending' ORDER BY id DESC LIMIT 1", (int) $b->id ) );
 		$ok = nb_refund( $b, ctype_digit( $pend ) ? (int) $pend : null, 'nyt forsøg' );
-		$msg = $ok ? 'Refusion gennemført.' : 'Refusionen fejlede igen.';
-		if ( $ok ) { nb_transition( $b, array( 'refund_failed' ), ctype_digit( $pend ) ? 'cancelled' : 'refunded' ); }
+		$rej = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='status' AND detail LIKE %s LIMIT 1", (int) $b->id, '%-> rejected' ) );
+		$msg = $ok ? 'Refusion gennemført.' : 'Refusionen fejlede igen.' . nb_refund_hint( $b->id );
+		if ( $ok ) {
+			$to = '' !== $pend ? 'cancelled' : ( $rej ? 'rejected' : 'refunded' );
+			nb_transition( $b, array( 'refund_failed' ), $to );
+			// Patienten får nu den besked, der ikke blev sendt, da refusionen fejlede.
+			$nb = nb_get( 'id', $b->id );
+			$sent = 'rejected' === $to ? nb_mail_rejected( $nb ) : ( 'cancelled' === $to ? nb_mail_cancelled( $nb, (int) $nb->refunded ) : true );
+			$msg .= $sent ? ' Patienten er informeret.' : ' Men e-mailen til patienten fejlede.';
+		}
 	} elseif ( 'complete' === $act ) {
 		$msg = nb_transition( $b, array( 'approved' ), 'completed' ) ? 'Markeret som gennemført.' : 'Kunne ikke ændre status.';
 	} elseif ( 'resend' === $act ) {
@@ -220,4 +228,12 @@ function nb_admin_test() {
 		echo '<tr><td>' . esc_html( $m['at'] ) . '</td><td>' . esc_html( is_array( $m['to'] ) ? implode( ',', $m['to'] ) : $m['to'] ) . '</td><td><b>' . esc_html( $m['subject'] ) . '</b>' . ( $m['fail'] ? ' <b style="color:#b32d2e">(fejlet)</b>' : '' ) . '<pre style="white-space:pre-wrap;font-size:12px">' . esc_html( $m['body'] ) . '</pre></td></tr>';
 	}
 	echo '</tbody></table></div>';
+}
+
+/* Forklaring på en fejlet refusion ud fra udbyderens svar. */
+function nb_refund_hint( $id ) {
+	global $wpdb;
+	$e = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT detail FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='refund_error' ORDER BY id DESC LIMIT 1", (int) $id ) );
+	if ( false !== stripos( $e, 'balance' ) ) { return ' SumUp har ikke nok saldo endnu: betalingen er ikke afregnet til kontoen, eller saldoen er udbetalt. Tryk "Prøv refusion igen", når betalingen er afregnet (typisk næste hverdag) og før næste udbetaling. Patienten får besked, når refusionen er gennemført.'; }
+	return ' Se historikken nederst. Fejl: ' . ( '' !== $e ? $e : 'ukendt' ) . '.';
 }
