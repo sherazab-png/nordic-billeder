@@ -66,7 +66,7 @@ function nb_admin_keys() {
 	echo '<h2>Betalingsmåder på bookingsiden</h2><p><select name="provider">';
 	foreach ( array( 'sumup' => 'Kun betalingskort (SumUp)', 'mobilepay+sumup' => 'MobilePay og betalingskort', 'mobilepay' => 'Kun MobilePay' ) as $v => $l ) { echo '<option value="' . $v . '"' . selected( nb_provider(), $v, false ) . '>' . esc_html( $l ) . '</option>'; }
 	echo '</select></p>';
-	echo '<h2>SumUp (sandbox)</h2><table class="form-table">';
+	echo '<h2>SumUp' . ( defined( 'NORDIC_SUMUP_API_KEY' ) && ! nb_su_sandbox() ? ' (rigtig konto - sat i wp-config.php)' : ' (sandbox)' ) . '</h2><table class="form-table">';
 	$row( 'API-nøgle', 'su_key', 'NORDIC_SUMUP_API_KEY', 'Begynder med sup_sk_. Lav den, mens sandbox-kontoen er valgt i SumUp-dashboardet.' );
 	$row( 'Merchant code', 'su_mc', 'NORDIC_SUMUP_MERCHANT', 'Sandbox-kontoens merchant code (står under Indstillinger i dashboardet).' );
 	echo '</table>';
@@ -75,5 +75,5 @@ function nb_admin_keys() {
 	echo '</table><p><button class="button button-primary" name="nb_keys_save" value="1">Gem</button> ';
 	if ( '' !== nb_su_key() ) { echo '<button class="button" name="nb_keys_test" value="1">Test SumUp-forbindelsen</button>'; }
 	echo '</p></form>';
-	echo '<h2>Status</h2><ul><li>Betaling klar: <b>' . ( nb_payments_ready() ? 'ja' : 'nej' ) . '</b></li><li>Testtilstand uden nøgler (simuleret betaling): <b>' . ( nb_mock() ? 'ja' : 'nej' ) . '</b></li><li>SumUp: ' . ( nb_su_ready() ? 'klar (sandbox)' : 'ikke klar' ) . '</li><li>MobilePay: ' . ( nb_mp_ready() ? 'klar (test)' : 'ikke klar' ) . '</li></ul></div>';
+	echo '<h2>Status</h2><ul><li>Betaling klar: <b>' . ( nb_payments_ready() ? 'ja' : 'nej' ) . '</b></li><li>Testtilstand uden nøgler (simuleret betaling): <b>' . ( nb_mock() ? 'ja' : 'nej' ) . '</b></li><li>SumUp: ' . ( nb_su_ready() ? ( nb_su_sandbox() ? 'klar (sandbox)' : '<b>klar (rigtig konto - LIVE)</b>' ) : 'ikke klar' ) . '</li><li>MobilePay: ' . ( nb_mp_ready() ? 'klar (test)' : 'ikke klar' ) . '</li></ul></div>';
 }
