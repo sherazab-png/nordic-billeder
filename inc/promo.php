@@ -35,7 +35,7 @@ add_filter( 'the_content', function ( $c ) {
 	<div>
 		<p class="nbp-k">Vil du hellere vælge tiden selv?</p>
 		<h2>Book <?php echo esc_html( $s['product'] ); ?> online</h2>
-		<p>Se ledige tider, vælg den der passer dig, og betal med MobilePay eller kort. Det tager et par minutter.</p>
+		<p>Se ledige tider, vælg den der passer dig, og betal med <?php echo esc_html( nb_pay_hint() ); ?>. Det tager et par minutter.</p>
 		<p class="nbp-nx" data-nbp-nx hidden><span class="nbp-dot" aria-hidden="true"></span><span>Første ledige tid: <b data-nbp-t></b></span></p>
 	</div>
 	<div class="nbp-r">
