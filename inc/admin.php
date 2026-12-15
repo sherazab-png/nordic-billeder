@@ -92,7 +92,7 @@ function nb_do_action( $b, $act, $amt = null ) {
 		$to = '' !== $pend ? 'cancelled' : ( $rej ? 'rejected' : 'refunded' );
 		$nb = nb_transition( $b, array( 'refund_failed' ), $to, array( 'refunded' => (int) $b->refunded + $amt ) );
 		if ( $nb ) {
-			nb_log( $b->id, 'refund_manual', $amt . ' (lavet i ' . nb_pay_name() . ')' );
+			nb_log( $b->id, 'refund_manual', $amt . ' (lavet uden for systemet)' );
 			$sent = 'rejected' === $to ? nb_mail_rejected( $nb ) : ( 'cancelled' === $to ? nb_mail_cancelled( $nb, (int) $nb->refunded ) : true );
 			$msg = 'Registreret som refunderet: ' . number_format( $amt / 100, 2, ',', '.' ) . ' kr.' . ( $sent ? ' Patienten er informeret.' : ' Men e-mailen til patienten fejlede.' );
 		} else { $msg = 'Kunne ikke registrere (status er ændret).'; }
@@ -175,8 +175,8 @@ function nb_admin_detail( $id ) {
 	if ( 'approved' === $b->status ) { nb_btn( $b, 'complete', 'Marker som gennemført' ); }
 	if ( 'refund_failed' === $b->status ) {
 		nb_btn( $b, 'retry_refund', 'Prøv refusion igen', 'button button-primary' );
-		nb_btn( $b, 'manual_refund', 'Refunderet manuelt i ' . nb_pay_name(), 'button', '', 'Har du allerede refunderet beløbet direkte i ' . nb_pay_name() . '? Bookingen registreres som refunderet, og patienten får besked. Der sendes ingen ny refusion.' );
-		echo '<p class="description">Har du refunderet i ' . esc_html( nb_pay_name() ) . ' selv, så brug kun "Refunderet manuelt" - ikke "Prøv refusion igen".</p>';
+		nb_btn( $b, 'manual_refund', 'Refunderet manuelt', 'button', '', 'Har du allerede refunderet beløbet uden for systemet (i ' . nb_pay_name() . ' eller ved bankoverførsel)? Bookingen registreres som refunderet, og patienten får besked. Der sendes ingen ny refusion.' );
+		echo '<p class="description">Har du refunderet selv (i ' . esc_html( nb_pay_name() ) . ' eller ved bankoverførsel), så brug kun "Refunderet manuelt" - ikke "Prøv refusion igen".</p>';
 	}
 	if ( 0 === strpos( (string) $b->mail_state, 'fejl' ) ) { nb_btn( $b, 'resend', 'Send e-mail igen' ); }
 	echo '<h2>Historik</h2><table class="widefat striped"><tbody>';
