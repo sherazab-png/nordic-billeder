@@ -144,6 +144,18 @@ add_action( 'init', function () {
 		nb_log( null, 'roles', implode( ', ', $roles ) );
 		delete_option( 'nb_staff_roles' );
 	}
+	// Engangsåbning af tider (option nb_open_ranges): liste af [ydelse, dato, fra, til]. 'til' er eksklusiv starttid.
+	$or = get_option( 'nb_open_ranges' );
+	if ( is_array( $or ) && $or && function_exists( 'nb_open_range' ) ) {
+		delete_option( 'nb_open_ranges' ); $res = array();
+		foreach ( $or as $x ) {
+			if ( ! is_array( $x ) || 4 !== count( $x ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $x[1] ) || ! preg_match( '/^\d{2}:\d{2}$/', (string) $x[2] ) || ! preg_match( '/^\d{2}:\d{2}$/', (string) $x[3] ) ) { continue; }
+			$sv = nb_svc( (string) $x[0] ); $n = nb_open_range( $x[1], $x[2], $x[3], (int) $sv['dur'], $sv['key'] );
+			$res[] = $x[1] . ' ' . $x[2] . '-' . $x[3] . ': ' . $n;
+		}
+		nb_log( null, 'slots_opened', implode( '; ', $res ) );
+		update_option( 'nb_open_result', $res, false );
+	}
 }, 21 );
 
 /* Kun på dev: testsider til de nye ydelser. Oprettes på init, når WordPress er klar. */
