@@ -83,6 +83,19 @@ function nb_do_action( $b, $act, $amt = null ) {
 			$sent = 'rejected' === $to ? nb_mail_rejected( $nb ) : ( 'cancelled' === $to ? nb_mail_cancelled( $nb, (int) $nb->refunded ) : true );
 			$msg .= $sent ? ' Patienten er informeret.' : ' Men e-mailen til patienten fejlede.';
 		}
+	} elseif ( 'manual_refund' === $act && 'refund_failed' === $b->status ) {
+		// Refusionen er lavet direkte i SumUp-dashboardet. Registrér den her uden at kalde SumUp igen.
+		global $wpdb;
+		$pend = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT detail FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='refund_pending' ORDER BY id DESC LIMIT 1", (int) $b->id ) );
+		$rej = (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . nb_t( 'log' ) . " WHERE booking_id=%d AND action='status' AND detail LIKE %s LIMIT 1", (int) $b->id, '%-> rejected' ) );
+		$amt = ctype_digit( $pend ) ? (int) $pend : max( 0, (int) $b->amount - (int) $b->refunded );
+		$to = '' !== $pend ? 'cancelled' : ( $rej ? 'rejected' : 'refunded' );
+		$nb = nb_transition( $b, array( 'refund_failed' ), $to, array( 'refunded' => (int) $b->refunded + $amt ) );
+		if ( $nb ) {
+			nb_log( $b->id, 'refund_manual', $amt . ' (lavet i ' . nb_pay_name() . ')' );
+			$sent = 'rejected' === $to ? nb_mail_rejected( $nb ) : ( 'cancelled' === $to ? nb_mail_cancelled( $nb, (int) $nb->refunded ) : true );
+			$msg = 'Registreret som refunderet: ' . number_format( $amt / 100, 2, ',', '.' ) . ' kr.' . ( $sent ? ' Patienten er informeret.' : ' Men e-mailen til patienten fejlede.' );
+		} else { $msg = 'Kunne ikke registrere (status er ændret).'; }
 	} elseif ( 'complete' === $act ) {
 		$msg = nb_transition( $b, array( 'approved' ), 'completed' ) ? 'Markeret som gennemført.' : 'Kunne ikke ændre status.';
 	} elseif ( 'resend' === $act ) {
@@ -160,7 +173,11 @@ function nb_admin_detail( $id ) {
 		nb_btn( $b, 'cancel', 'Afbestil og refunder', 'button', '<input type="text" name="amount" placeholder="' . ( $b->gift_id ? 'Tom = refunder køber, 0 = gavekort gyldigt igen' : 'Beløb i kr. (tom = alt)' ) . '" style="width:' . ( $b->gift_id ? '300' : '170' ) . 'px;margin-right:4px">', 'Afbestil bookingen og refunder det angivne beløb?' );
 	}
 	if ( 'approved' === $b->status ) { nb_btn( $b, 'complete', 'Marker som gennemført' ); }
-	if ( 'refund_failed' === $b->status ) { nb_btn( $b, 'retry_refund', 'Prøv refusion igen', 'button button-primary' ); }
+	if ( 'refund_failed' === $b->status ) {
+		nb_btn( $b, 'retry_refund', 'Prøv refusion igen', 'button button-primary' );
+		nb_btn( $b, 'manual_refund', 'Refunderet manuelt i ' . nb_pay_name(), 'button', '', 'Har du allerede refunderet beløbet direkte i ' . nb_pay_name() . '? Bookingen registreres som refunderet, og patienten får besked. Der sendes ingen ny refusion.' );
+		echo '<p class="description">Har du refunderet i ' . esc_html( nb_pay_name() ) . ' selv, så brug kun "Refunderet manuelt" - ikke "Prøv refusion igen".</p>';
+	}
 	if ( 0 === strpos( (string) $b->mail_state, 'fejl' ) ) { nb_btn( $b, 'resend', 'Send e-mail igen' ); }
 	echo '<h2>Historik</h2><table class="widefat striped"><tbody>';
 	foreach ( $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . nb_t( 'log' ) . ' WHERE booking_id=%d ORDER BY id DESC LIMIT 100', $b->id ) ) as $l ) {
