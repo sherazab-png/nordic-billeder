@@ -44,7 +44,15 @@ function nb_admin_keys() {
 			if ( 200 !== $c ) { $test = 'SumUp svarede ' . $c . '. Tjek API-nøglen.'; }
 			else {
 				$mp = $j['merchant_profile'] ?? array(); $mc = (string) ( $mp['merchant_code'] ?? '' ); $nm = (string) ( $mp['business_name'] ?? ( $mp['company_name'] ?? '' ) );
-				$test = 'Forbindelse OK. Konto: ' . ( $nm ? $nm : '(uden navn)' ) . ', merchant code ' . $mc . ( $mc && nb_su_mc() && $mc !== nb_su_mc() ? '. OBS: passer ikke med den indsatte merchant code ' . nb_su_mc() . '.' : '.' ) . ' Tjek at det er sandbox-kontoen (SumUp viser den med en tydelig advarsel i dashboardet).';
+				$test = 'Forbindelse OK. Konto: ' . ( $nm ? $nm : '(uden navn)' ) . ', merchant code ' . $mc . ( $mc && nb_su_mc() && $mc !== nb_su_mc() ? '. OBS: passer ikke med den indsatte merchant code ' . nb_su_mc() . '.' : '.' ) . ( nb_su_sandbox() ? ' Tjek at det er sandbox-kontoen (SumUp viser den med en tydelig advarsel i dashboardet).' : ' Det er den rigtige konto (nøglen er sat i wp-config.php).' );
+				// Hvilke onlinebetalingsmetoder har kontoen? (Kort skal være med, ellers skal SumUp aktivere onlinebetalinger.)
+				$pmc = $mc ? $mc : nb_su_mc();
+				$pr = wp_remote_get( 'https://api.sumup.com/v0.1/merchants/' . rawurlencode( $pmc ) . '/payment-methods?amount=999&currency=DKK', array( 'timeout' => 20, 'headers' => array( 'Authorization' => 'Bearer ' . nb_su_key() ) ) );
+				if ( ! is_wp_error( $pr ) && 200 === wp_remote_retrieve_response_code( $pr ) ) {
+					$pj = json_decode( wp_remote_retrieve_body( $pr ), true ); $ids = array();
+					foreach ( (array) ( $pj['available_payment_methods'] ?? $pj ) as $m ) { if ( is_array( $m ) && ! empty( $m['id'] ) ) { $ids[] = (string) $m['id']; } }
+					$test .= ' Onlinebetalingsmetoder: ' . ( $ids ? implode( ', ', $ids ) : 'ingen' ) . ( in_array( 'card', $ids, true ) ? '. Kortbetaling online er klar.' : '. OBS: kort mangler - kontakt SumUp og bed dem aktivere onlinebetalinger (kort) på kontoen.' );
+				} else { $test .= ' Kunne ikke hente onlinebetalingsmetoder (SumUp svarede ' . ( is_wp_error( $pr ) ? $pr->get_error_message() : wp_remote_retrieve_response_code( $pr ) ) . ').'; }
 			}
 		}
 	}
