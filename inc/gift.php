@@ -169,7 +169,7 @@ function nb_gift_reactivate( $b ) {
 	if ( $n ) { nb_log( $b->id, 'gift_reactivated', '' ); }
 	return (bool) $n;
 }
-/* Refusion af gavekortet til køberen (ved afvisning, eller fortrydelse af et ubrugt gavekort). */
+/* Refusion af gavekortet til køberen (ved afvisning, eller efter aftale for et ubrugt gavekort - fortrydelsesret gælder ikke). */
 function nb_gift_mark_refunded( $gift_id, $why ) {
 	global $wpdb;
 	$g = nb_gift_get( 'id', $gift_id ); if ( ! $g || 'refunded' === $g->status ) { return; }
@@ -302,7 +302,7 @@ function nb_admin_gifts() {
 		if ( $g && isset( $_POST['resend'] ) && in_array( $g->status, array( 'active', 'reserved' ), true ) ) { $msg = nb_mail_gift( $g ) ? 'Gavekortet er sendt igen.' : 'E-mailen fejlede.'; }
 	}
 	echo '<div class="wrap"><h1>Gavekort</h1>' . ( $msg ? '<div class="notice notice-info"><p>' . esc_html( $msg ) . '</p></div>' : '' );
-	echo '<p class="description">Gavekort gælder 1 år. Ubrugte gavekort kan refunderes til køberen (fx ved fortrydelse inden for 14 dage).</p>';
+	echo '<p class="description">Gavekort gælder 1 år. Fortrydelsesret gælder ikke for gavekort. Ubrugte gavekort kan efter aftale refunderes til køberen.</p>';
 	echo '<table class="widefat striped"><thead><tr><th>Købt</th><th>Kode</th><th>Køber</th><th>Til</th><th>Status</th><th>Gyldig til</th><th>Booking</th><th></th></tr></thead><tbody>';
 	foreach ( $wpdb->get_results( 'SELECT * FROM ' . nb_t( 'gifts' ) . " WHERE status<>'abandoned' ORDER BY id DESC LIMIT 300" ) as $g ) {
 		echo '<tr><td>' . esc_html( $g->paid_at ? nb_local( $g->paid_at, 'd.m.Y' ) : '-' ) . '</td><td>' . ( $g->code_last4 ? '****-' . esc_html( $g->code_last4 ) : '-' ) . '</td><td>' . esc_html( $g->buyer_name ) . '<br><small>' . esc_html( $g->buyer_email ) . '</small></td><td>' . esc_html( $g->recipient ) . '</td><td>' . esc_html( nb_gift_status_label( $g->status ) ) . '</td><td>' . esc_html( $g->expires_at ? nb_local( $g->expires_at, 'd.m.Y' ) : '-' ) . '</td><td>' . ( $g->booking_id ? '<a href="' . esc_url( admin_url( 'admin.php?page=nb-bookings&b=' . (int) $g->booking_id ) ) . '">Åbn</a>' : '' ) . '</td><td>';

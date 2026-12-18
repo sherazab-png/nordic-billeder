@@ -75,5 +75,5 @@ function nb_admin_keys() {
 	echo '</table><p><button class="button button-primary" name="nb_keys_save" value="1">Gem</button> ';
 	if ( '' !== nb_su_key() ) { echo '<button class="button" name="nb_keys_test" value="1">Test SumUp-forbindelsen</button>'; }
 	echo '</p></form>';
-	echo '<h2>Status</h2><ul><li>Betaling klar: <b>' . ( nb_payments_ready() ? 'ja' : 'nej' ) . '</b></li><li>Testtilstand uden nøgler (simuleret betaling): <b>' . ( nb_mock() ? 'ja' : 'nej' ) . '</b></li><li>SumUp: ' . ( nb_su_ready() ? ( nb_su_sandbox() ? 'klar (sandbox)' : '<b>klar (rigtig konto - LIVE)</b>' ) : 'ikke klar' ) . '</li><li>MobilePay: ' . ( nb_mp_ready() ? 'klar (test)' : 'ikke klar' ) . '</li></ul></div>';
+	echo '<h2>Status</h2><ul><li>Betaling klar: <b>' . ( nb_payments_ready() ? 'ja' : 'nej' ) . '</b></li><li>Testtilstand uden nøgler (simuleret betaling): <b>' . ( nb_mock() ? 'ja' : 'nej' ) . '</b></li><li>SumUp: ' . ( nb_su_ready() ? ( nb_su_sandbox() ? 'klar (sandbox)' : '<b>klar (rigtig konto - LIVE)</b>' ) : 'ikke klar' ) . '</li><li>MobilePay: ' . ( nb_mp_ready() ? ( nb_mp_test() ? 'klar (testmiljø)' : '<b>klar (rigtig aftale - LIVE)</b>' ) : 'ikke klar' ) . '</li></ul></div>';
 }
