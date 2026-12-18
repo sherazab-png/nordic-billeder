@@ -51,9 +51,9 @@ function nb_create_checkout( $b, $return_url ) {
 		'expires_at'          => time() + max( 30, (int) $s['hold_min'] ) * 60 + 5,
 		'success_url'         => add_query_arg( array( 'nb' => 'ok', 'ref' => $b->ref ), $return_url ),
 		'cancel_url'          => add_query_arg( array( 'nb' => 'cancel', 'ref' => $b->ref ), $return_url ),
-		'line_items'          => array( array( 'quantity' => 1, 'price_data' => array( 'currency' => $s['currency'], 'unit_amount' => (int) $b->amount, 'product_data' => array( 'name' => nb_bsvc( $b )['label'] ) ) ) ),
-		// Kun booking-referencen sendes. Ingen helbredsoplysninger, intet navn.
-		'metadata'            => array( 'nb_ref' => $b->ref ),
+		'line_items'          => array( array( 'quantity' => 1, 'price_data' => array( 'currency' => $s['currency'], 'unit_amount' => (int) $b->amount, 'product_data' => array( 'name' => nb_bsvc( $b )['label'] . ( empty( $b->order_no ) ? '' : ' - ordre ' . $b->order_no ) ) ) ) ),
+		// Kun booking-referencen og ordrenummeret sendes. Ingen helbredsoplysninger, intet navn.
+		'metadata'            => array( 'nb_ref' => $b->ref ) + ( empty( $b->order_no ) ? array() : array( 'nb_no' => $b->order_no ) ),
 		'payment_intent_data' => array( 'metadata' => array( 'nb_ref' => $b->ref ), 'receipt_email' => $b->email ),
 	);
 	return nb_stripe( 'POST', 'checkout/sessions', $p, 'nb-cs-' . $b->ref );
@@ -129,7 +129,7 @@ function nb_handle_event( array $ev ) {
 		case 'charge.dispute.created':
 			$b = nb_get( 'pi_id', (string) ( $o['payment_intent'] ?? '' ) );
 			nb_log( $b ? $b->id : null, 'dispute', (string) ( $o['reason'] ?? '' ) );
-			nb_mail_admin( 'Indsigelse mod betaling', 'Der er oprettet en indsigelse (dispute) mod en betaling' . ( $b ? ' for booking ' . $b->ref : '' ) . '. Se Stripe-oversigten.' );
+			nb_mail_admin( 'Indsigelse mod betaling', 'Der er oprettet en indsigelse (dispute) mod en betaling' . ( $b ? ' for ordre ' . nb_no( $b ) : '' ) . '. Se Stripe-oversigten.' );
 			return;
 		case 'payment_intent.payment_failed':
 			nb_log( null, 'payment_failed', (string) ( $o['metadata']['nb_ref'] ?? '' ) );

@@ -85,8 +85,11 @@ function nb_rest_hold( WP_REST_Request $r ) {
 		$wpdb->delete( nb_t( 'bookings' ), array( 'id' => $bid ) );
 		return nb_err( 'nb_taken', 'Tiden er netop blevet booket af en anden. Vælg en anden tid.', 409 );
 	}
+	// Ordrenummer, når tiden er reserveret. Det logges, så et nummer fra en opgivet betaling kan forklares.
+	$no = nb_order_no( 'B' );
+	if ( $no ) { $wpdb->update( nb_t( 'bookings' ), array( 'order_no' => $no ), array( 'id' => $bid ) ); }
 	$b = nb_get( 'id', $bid );
-	nb_log( $bid, 'hold', nb_local( $slot->starts_utc ) );
+	nb_log( $bid, 'hold', nb_local( $slot->starts_utc ) . ( $no ? ' ' . $no : '' ) );
 	$gcode = trim( (string) ( $p['gift'] ?? '' ) );
 	if ( '' !== $gcode ) {
 		$nb = nb_gift_redeem( $b, $gcode );

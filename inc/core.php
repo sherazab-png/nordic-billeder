@@ -60,6 +60,7 @@ function nb_activate() {
 	dbDelta( 'CREATE TABLE ' . nb_t( 'bookings' ) . " (
 		id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 		ref CHAR(24) NOT NULL,
+		order_no VARCHAR(12) NULL,
 		slot_id BIGINT UNSIGNED NOT NULL,
 		svc VARCHAR(10) NOT NULL DEFAULT 'dexa',
 		starts_utc DATETIME NOT NULL,
@@ -90,6 +91,7 @@ function nb_activate() {
 		mm_del_at DATETIME NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY ref (ref),
+		UNIQUE KEY order_no (order_no),
 		KEY status (status),
 		KEY slot_id (slot_id),
 		KEY pi_id (pi_id(64)),
@@ -116,6 +118,7 @@ function nb_activate() {
 	if ( $ix && 0 === (int) $ix->Non_unique ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' DROP INDEX starts_utc' ); }
 	if ( ! $wpdb->get_row( 'SHOW INDEX FROM ' . nb_t( 'slots' ) . " WHERE Key_name='svc_start'" ) ) { $wpdb->query( 'ALTER TABLE ' . nb_t( 'slots' ) . ' ADD UNIQUE KEY svc_start (svc,starts_utc)' ); }
 	do_action( 'nb_install_tables', $c );
+	nb_order_no_backfill(); // Engangs: ordrenumre til betalte bookinger og gavekort fra før 0.15.0.
 	add_role( 'nb_laege', 'Læge (booking)', array( 'read' => true, 'nb_manage' => true, 'nb_view_health' => true ) );
 	$admin = get_role( 'administrator' );
 	if ( $admin ) { $admin->add_cap( 'nb_manage' ); $admin->add_cap( 'nb_view_health' ); }
@@ -279,8 +282,59 @@ function nb_next_slot_label( $svc = 'dexa' ) {
 	return wp_date( 'l j. F', $d->getTimestamp(), nb_tz() ) . ' kl. ' . str_replace( ':', '.', $f[0]['time'] );
 }
 
-/* Kort bookingnummer til patienten (de første 8 tegn). Det fulde nummer bruges kun i patientens link. */
+/* Kort bookingnummer (de første 8 tegn) til bookinger uden ordrenummer. Det fulde nummer bruges kun i patientens link. */
 function nb_short_ref( $ref ) { return substr( (string) $ref, 0, 8 ); }
+
+/* ---------- Ordrenumre ----------
+   B (booking) eller G (gavekort), år og løbenummer, fx B26-0001. Samme nummer står i mails, kvittering, admin,
+   MultiMed-teksten og som reference hos MobilePay og SumUp. Den lange tilfældige reference bruges kun i patientens link.
+   Tælleren er atomisk (LAST_INSERT_ID), så to samtidige ordrer aldrig får samme nummer, og et nummer bruges aldrig igen.
+   Hvert nummer logges, når det gives, så et spring i rækken (fx en betaling, der blev opgivet) altid kan forklares. */
+function nb_order_re() { return '/^[BG]\d{2}-\d{4,}$/'; }
+function nb_order_no( $type, $utc = null ) {
+	global $wpdb;
+	$type = 'G' === $type ? 'G' : 'B';
+	$yy = $utc ? nb_local( $utc, 'y' ) : wp_date( 'y', null, nb_tz() );
+	$key = 'nb_ono_' . $type . $yy;
+	$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '0', 'no')", $key ) );
+	if ( 1 !== (int) $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value=LAST_INSERT_ID(CAST(option_value AS UNSIGNED)+1) WHERE option_name=%s", $key ) ) ) { return ''; }
+	$n = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
+	return $n > 0 ? sprintf( '%s%s-%04d', $type, $yy, $n ) : '';
+}
+/* Nummeret, der vises: ordrenummeret, ellers det korte bookingnummer (ældre ordrer). */
+function nb_no( $o ) { return ( is_object( $o ) && ! empty( $o->order_no ) ) ? (string) $o->order_no : nb_short_ref( is_object( $o ) ? $o->ref : '' ); }
+/* Giv en booking et ordrenummer, hvis den mangler et (fx en betaling, der var i gang under opdateringen). */
+function nb_ensure_no( $b ) {
+	if ( ! $b || ! empty( $b->order_no ) ) { return $b; }
+	$no = nb_order_no( 'B', $b->created_at );
+	if ( $no && $GLOBALS['wpdb']->query( $GLOBALS['wpdb']->prepare( 'UPDATE ' . nb_t( 'bookings' ) . ' SET order_no=%s WHERE id=%d AND order_no IS NULL', $no, $b->id ) ) ) { nb_log( $b->id, 'order_no', $no ); }
+	return nb_get( 'id', $b->id );
+}
+/* Reference til MobilePay og SumUp: ordrenummeret, eller (uden ordrenummer) den hidtidige reference. */
+function nb_pay_ref( array $p, $fallback ) { $no = (string) ( $p['metadata']['nb_no'] ?? '' ); return preg_match( nb_order_re(), $no ) ? $no : (string) $fallback; }
+/* Fra betalingsreference (ordrenummer) tilbage til den interne reference: bookingens, eller 'g_' + gavekortets. */
+function nb_payref_to_ref( $x ) {
+	$x = (string) $x;
+	if ( ! preg_match( nb_order_re(), $x ) ) { return $x; }
+	if ( 'G' === $x[0] ) { $g = function_exists( 'nb_gift_get' ) ? nb_gift_get( 'order_no', $x ) : null; return $g ? 'g_' . $g->ref : ''; }
+	$b = nb_get( 'order_no', $x ); return $b ? $b->ref : '';
+}
+/* Engangs: ordrenumre til betalte bookinger og gavekort fra før 0.15.0, i den rækkefølge de blev betalt. */
+function nb_order_no_backfill() {
+	global $wpdb;
+	// Lås: kun den første forespørgsel efter opdateringen nummererer (INSERT IGNORE er atomisk).
+	if ( 1 !== (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", 'nb_ono_backfill', gmdate( 'c' ) ) ) ) { return; }
+	foreach ( array( 'B' => nb_t( 'bookings' ), 'G' => nb_t( 'gifts' ) ) as $type => $t ) {
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) ) { continue; }
+		$rows = (array) $wpdb->get_results( "SELECT id, paid_at FROM $t WHERE order_no IS NULL AND paid_at IS NOT NULL ORDER BY paid_at, id" );
+		$done = array();
+		foreach ( $rows as $r ) {
+			$no = nb_order_no( $type, $r->paid_at );
+			if ( $no && $wpdb->query( $wpdb->prepare( "UPDATE $t SET order_no=%s WHERE id=%d AND order_no IS NULL", $no, $r->id ) ) ) { $done[] = $no; }
+		}
+		nb_log( null, 'order_no_backfill', $type . ': ' . count( $done ) . ( $done ? ' (' . $done[0] . ' - ' . end( $done ) . ')' : '' ) );
+	}
+}
 
 /* Atomisk reservation af en tid: kun én forespørgsel kan få rækken. Det forhindrer dobbeltbooking. */
 function nb_claim_slot( $slot_id, $booking_id, $held_until ) {
@@ -302,7 +356,7 @@ function nb_fix_slot( $booking ) {
 /* ---------- Bookinger ---------- */
 function nb_get( $field, $val ) {
 	global $wpdb;
-	if ( ! in_array( $field, array( 'id', 'ref', 'session_id', 'pi_id' ), true ) || '' === (string) $val ) { return null; }
+	if ( ! in_array( $field, array( 'id', 'ref', 'session_id', 'pi_id', 'order_no' ), true ) || '' === (string) $val ) { return null; }
 	return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . nb_t( 'bookings' ) . " WHERE $field=%s", $val ) );
 }
 /* Statusskift kun fra tilladte statusser (optimistisk lås mod samtidige webhooks og klik). */
@@ -345,6 +399,7 @@ function nb_mark_paid( $b, $session ) {
 	$nb = nb_transition( $b, array( 'hold', 'expired' ), 'paid', array( 'pi_id' => $pi, 'paid_at' => nb_now(), 'purge_after' => $purge ) );
 	if ( $nb ) {
 		nb_fix_slot( $nb );
+		$nb = nb_ensure_no( $nb );
 		// Kvitteringslink fra Stripe til klinikmailen.
 		$pi_obj = $pi ? nb_stripe( 'GET', 'payment_intents/' . rawurlencode( $pi ), array( 'expand' => array( 'latest_charge' ) ) ) : null;
 		if ( is_array( $pi_obj ) && ! empty( $pi_obj['latest_charge']['receipt_url'] ) ) { $GLOBALS['wpdb']->update( nb_t( 'bookings' ), array( 'receipt_url' => substr( $pi_obj['latest_charge']['receipt_url'], 0, 500 ) ), array( 'id' => $nb->id ) ); $nb = nb_get( 'id', $nb->id ); }
@@ -362,7 +417,7 @@ function nb_mark_paid( $b, $session ) {
 
 function nb_expire( $b, $why ) {
 	$nb = nb_transition( $b, array( 'hold' ), 'expired' );
-	if ( $nb ) { nb_release_slot( $nb ); nb_log( $nb->id, 'expired', $why ); }
+	if ( $nb ) { nb_release_slot( $nb ); nb_log( $nb->id, 'expired', $why . ( empty( $nb->order_no ) ? '' : ' ' . $nb->order_no ) ); }
 	return $nb;
 }
 

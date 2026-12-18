@@ -75,8 +75,9 @@ function nb_su_to_cs( array $co ) {
 		'status'              => 'PAID' === $st ? 'complete' : ( 'EXPIRED' === $st ? 'expired' : 'open' ),
 		'payment_status'      => 'PAID' === $st ? 'paid' : 'unpaid',
 		'sumup_status'        => $st,
-		'client_reference_id' => (string) ( $co['checkout_reference'] ?? '' ),
-		'metadata'            => array( 'nb_ref' => (string) ( $co['checkout_reference'] ?? '' ) ),
+		// checkout_reference er ordrenummeret (eller for ældre ordrer den interne reference). Oversættes til den interne.
+		'client_reference_id' => nb_payref_to_ref( (string) ( $co['checkout_reference'] ?? '' ) ),
+		'metadata'            => array( 'nb_ref' => nb_payref_to_ref( (string) ( $co['checkout_reference'] ?? '' ) ) ),
 		'payment_intent'      => $txn,
 		'transaction_code'    => $code,
 		'amount_total'        => (int) round( (float) ( $co['amount'] ?? 0 ) * 100 ),
@@ -87,10 +88,10 @@ function nb_su_to_cs( array $co ) {
 /* Oversætter de Stripe-kald, bookingen bruger. */
 function nb_sumup_compat( $method, $path, $p ) {
 	if ( 'POST' === $method && 'checkout/sessions' === $path ) {
-		$ref = (string) $p['client_reference_id'];
+		$ref = nb_pay_ref( $p, (string) $p['client_reference_id'] );
 		$li = $p['line_items'][0]['price_data'];
 		$body = array(
-			'checkout_reference' => $ref, // Kun bookingens tilfældige reference. Intet navn, ingen helbredsoplysninger.
+			'checkout_reference' => $ref, // Ordrenummeret (ellers bookingens tilfældige reference). Intet navn, ingen helbredsoplysninger.
 			'amount'             => round( (int) $li['unit_amount'] / 100, 2 ),
 			'currency'           => strtoupper( (string) $li['currency'] ),
 			'merchant_code'      => nb_su_mc(),

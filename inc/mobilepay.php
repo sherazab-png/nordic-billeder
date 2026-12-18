@@ -18,7 +18,8 @@ function nb_mp_ready() {
 }
 function nb_mp_hook_token() { return substr( hash_hmac( 'sha256', 'nb-mobilepay-hook', wp_salt( 'auth' ) ), 0, 32 ); }
 function nb_mp_hook_url() { return add_query_arg( 't', nb_mp_hook_token(), rest_url( 'nordic-booking/v1/mobilepay' ) ); }
-/* MobilePay-reference: 8-64 tegn, kun bogstaver, tal og bindestreg. Afledt af bookingens tilfældige reference. */
+/* MobilePay-reference: 8-64 tegn, kun bogstaver, tal og bindestreg. Ordrenummeret (fx B26-0001), og for ordrer
+   uden ordrenummer en reference afledt af bookingens tilfældige reference. */
 function nb_mp_ref( $ref ) { return substr( 'nb-' . preg_replace( '/[^A-Za-z0-9-]/', '-', (string) $ref ), 0, 64 ); }
 function nb_mp_is( $id ) { return 0 === strpos( (string) $id, 'mp_' ); }
 
@@ -78,6 +79,7 @@ function nb_mp_to_cs( array $p, $orig_ref = '' ) {
 		$bk = nb_get( 'session_id', 'mp_' . $mref );
 		if ( $bk ) { $ref = $bk->ref; }
 		elseif ( function_exists( 'nb_gift_get' ) && ( $g = nb_gift_get( 'session_id', 'mp_' . $mref ) ) ) { $ref = 'g_' . $g->ref; }
+		elseif ( preg_match( nb_order_re(), $mref ) ) { $ref = nb_payref_to_ref( $mref ); }
 	}
 	return array(
 		'id'                  => 'mp_' . $mref,
@@ -96,7 +98,7 @@ function nb_mp_to_cs( array $p, $orig_ref = '' ) {
 
 function nb_mp_compat( $method, $path, $p ) {
 	if ( 'POST' === $method && 'checkout/sessions' === $path ) {
-		$ref = (string) $p['client_reference_id']; $mref = nb_mp_ref( $ref );
+		$ref = (string) $p['client_reference_id']; $mref = nb_pay_ref( $p, nb_mp_ref( $ref ) );
 		$li = $p['line_items'][0]['price_data'];
 		nb_mp_ensure_webhook();
 		$body = array(

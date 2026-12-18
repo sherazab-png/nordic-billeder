@@ -58,7 +58,7 @@ function nb_mm_box( $b ) {
 	echo '<h2>MultiMed</h2><p>Status: <b>' . esc_html( nb_mm_label( $s ) ) . '</b>' . ( $b->mm_at ? ' (oprettet ' . esc_html( nb_local( $b->mm_at, 'd.m.Y H:i' ) ) . ( $b->mm_del_at ? ', fjernet ' . esc_html( nb_local( $b->mm_del_at, 'd.m.Y H:i' ) ) : '' ) . ')' : '' ) . '</p>';
 	if ( 'add' === $s || 'ok' === $s ) {
 		$cpr = ''; if ( current_user_can( 'nb_view_health' ) ) { $c = nb_decrypt( $b->cpr ); $cpr = isset( $c['cpr'] ) ? ', CPR-nr. ' . $c['cpr'] : ''; }
-		$txt = nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - ' . nb_bsvc( $b )['mm'] . ' (online booking ' . $b->ref . ")\n" . $b->name . $cpr . ', tlf. ' . $b->phone . ', ' . $b->email;
+		$txt = nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - ' . nb_bsvc( $b )['mm'] . ' (online booking ' . nb_no( $b ) . ")\n" . $b->name . $cpr . ', tlf. ' . $b->phone . ', ' . $b->email;
 		echo '<textarea readonly rows="2" class="large-text code" onclick="this.select()" style="max-width:780px">' . esc_textarea( $txt ) . '</textarea>';
 		if ( ! current_user_can( 'nb_view_health' ) ) { echo '<p class="description">CPR-nummeret kan kun ses af lægen.</p>'; }
 	}
