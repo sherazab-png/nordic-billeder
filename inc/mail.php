@@ -51,7 +51,7 @@ function nb_mail_clinic_new( $b ) {
 	$L[] = 'BETALING';
 	$gift = $b->gift_id ? nb_gift_get( 'id', $b->gift_id ) : null;
 	if ( $gift ) {
-		$L[] = 'Betalt med gavekort ****-' . $gift->code_last4 . ' (' . number_format( $gift->amount / 100, 2, ',', '.' ) . ' kr., købt ' . nb_local( $gift->paid_at, 'd.m.Y' ) . ' af ' . $gift->buyer_name . ', ' . $gift->buyer_email . ')';
+		$L[] = 'Betalt med gavekort ' . nb_no( $gift ) . ' (kode ****-' . $gift->code_last4 . ', ' . number_format( $gift->amount / 100, 2, ',', '.' ) . ' kr., købt ' . nb_local( $gift->paid_at, 'd.m.Y' ) . ' af ' . $gift->buyer_name . ', ' . $gift->buyer_email . ')';
 		$L[] = 'Betalings-id for gavekortet (' . nb_pay_name() . '): ' . ( $gift->pi_id ?: '-' );
 	} else {
 		$L[] = 'Betalt: ' . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. ' . ( $b->paid_at ? nb_local( $b->paid_at, 'd.m.Y H:i' ) : '' );
@@ -95,7 +95,7 @@ function nb_mail_clinic_answers( $b ) {
 	$v = nb_decrypt( $b->visit ); if ( ! $v ) { return false; }
 	add_filter( 'fluentmail_will_log_email', '__return_false', 999 );
 	$ok = wp_mail( $s['clinic_email'], 'Svar modtaget: booking ' . nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - ' . $b->name,
-		"PATIENT\nNavn: " . $b->name . "\nCPR-nr.: " . ( nb_decrypt( $b->cpr )['cpr'] ?? '-' ) . "\n\nSUPPLERENDE SPØRGSMÅL\n" . nb_visit_text( $v ) . "\n\nIntern gennemgang:\n" . admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id ) . "\n\nFORTROLIGT: indeholder CPR- og helbredsoplysninger.", array( 'Content-Type: text/plain; charset=UTF-8' ) );
+		"PATIENT\nNavn: " . $b->name . "\nCPR-nr.: " . ( nb_decrypt( $b->cpr )['cpr'] ?? '-' ) . "\nOrdrenummer: " . nb_no( $b ) . "\n\nSUPPLERENDE SPØRGSMÅL\n" . nb_visit_text( $v ) . "\n\nIntern gennemgang:\n" . admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id ) . "\n\nFORTROLIGT: indeholder CPR- og helbredsoplysninger.", array( 'Content-Type: text/plain; charset=UTF-8' ) );
 	remove_filter( 'fluentmail_will_log_email', '__return_false', 999 );
 	nb_log( $b->id, $ok ? 'mail_ok' : 'mail_fejl', 'klinik svar' );
 	return $ok;

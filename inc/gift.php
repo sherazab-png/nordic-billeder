@@ -182,7 +182,7 @@ function nb_gift_mark_refunded( $gift_id, $why ) {
 	global $wpdb;
 	$g = nb_gift_get( 'id', $gift_id ); if ( ! $g || 'refunded' === $g->status ) { return; }
 	$wpdb->update( nb_t( 'gifts' ), array( 'status' => 'refunded' ), array( 'id' => $g->id ) );
-	nb_log( $g->booking_id ?: null, 'gift_refunded', '****' . $g->code_last4 . ' ' . $why );
+	nb_log( $g->booking_id ?: null, 'gift_refunded', nb_no( $g ) . ' ****' . $g->code_last4 . ' ' . $why );
 	$s = nb_settings();
 	wp_mail( $g->buyer_email, 'Refusion af gavekort', "Hej " . $g->buyer_name . "\n\nDit gavekort til " . $s['product'] . " (ordre " . nb_no( $g ) . ", kode slutter på " . $g->code_last4 . ") er refunderet med " . number_format( $g->amount / 100, 2, ',', '.' ) . " kr. Det kan tage 5-10 bankdage, før pengene står på din konto.\n\nGavekortet kan ikke længere bruges." . nb_sig(), array( 'Content-Type: text/plain; charset=UTF-8' ) );
 }
@@ -313,7 +313,7 @@ function nb_admin_gifts() {
 	echo '<p class="description">Gavekort gælder 1 år. Fortrydelsesret gælder ikke for gavekort. Ubrugte gavekort kan efter aftale refunderes til køberen.</p>';
 	echo '<table class="widefat striped"><thead><tr><th>Ordre</th><th>Købt</th><th>Kode</th><th>Køber</th><th>Til</th><th>Status</th><th>Gyldig til</th><th>Booking</th><th></th></tr></thead><tbody>';
 	foreach ( $wpdb->get_results( 'SELECT * FROM ' . nb_t( 'gifts' ) . " WHERE status<>'abandoned' ORDER BY id DESC LIMIT 300" ) as $g ) {
-		echo '<tr><td>' . esc_html( nb_no( $g ) ) . '</td><td>' . esc_html( $g->paid_at ? nb_local( $g->paid_at, 'd.m.Y' ) : '-' ) . '</td><td>' . ( $g->code_last4 ? '****-' . esc_html( $g->code_last4 ) : '-' ) . '</td><td>' . esc_html( $g->buyer_name ) . '<br><small>' . esc_html( $g->buyer_email ) . '</small></td><td>' . esc_html( $g->recipient ) . '</td><td>' . esc_html( nb_gift_status_label( $g->status ) ) . '</td><td>' . esc_html( $g->expires_at ? nb_local( $g->expires_at, 'd.m.Y' ) : '-' ) . '</td><td>' . ( $g->booking_id ? '<a href="' . esc_url( admin_url( 'admin.php?page=nb-bookings&b=' . (int) $g->booking_id ) ) . '">Åbn</a>' : '' ) . '</td><td>';
+		echo '<tr><td>' . esc_html( nb_no( $g ) ) . '</td><td>' . esc_html( $g->paid_at ? nb_local( $g->paid_at, 'd.m.Y' ) : '-' ) . '</td><td>' . ( $g->code_last4 ? '****-' . esc_html( $g->code_last4 ) : '-' ) . '</td><td>' . esc_html( $g->buyer_name ) . '<br><small>' . esc_html( $g->buyer_email ) . '</small></td><td>' . esc_html( $g->recipient ) . '</td><td>' . esc_html( nb_gift_status_label( $g->status ) ) . '</td><td>' . esc_html( $g->expires_at ? nb_local( $g->expires_at, 'd.m.Y' ) : '-' ) . '</td><td>' . ( $g->booking_id ? '<a href="' . esc_url( admin_url( 'admin.php?page=nb-bookings&b=' . (int) $g->booking_id ) ) . '">' . esc_html( nb_no( nb_get( 'id', $g->booking_id ) ) ?: 'Åbn' ) . '</a>' : '' ) . '</td><td>';
 		if ( in_array( $g->status, array( 'active', 'reserved' ), true ) ) {
 			echo '<form method="post" style="display:inline">'; wp_nonce_field( 'nb_gifts' ); echo '<input type="hidden" name="g" value="' . (int) $g->id . '"><button class="button" name="resend" value="1">Send igen</button> ';
 			if ( 'active' === $g->status ) { echo '<button class="button" name="refund" value="1" onclick="return confirm(\'Refunder gavekortet til køberen? Koden kan derefter ikke bruges.\')">Refunder</button>'; }
