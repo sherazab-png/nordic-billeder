@@ -30,6 +30,19 @@ add_action( 'wp_head', function () {
 	}
 }, 2 );
 
+/* Engelsk side (/en/): sidens sprog angives som engelsk (lang="en"), så Google og skærmlæsere læser den som engelsk. */
+add_filter( 'language_attributes', function ( $out ) {
+	if ( is_admin() || ! is_page( 'en' ) ) { return $out; }
+	return preg_replace( '/lang="[^"]*"/', 'lang="en"', $out );
+}, 20 );
+
+/* Guide-sider ("Forstå din DEXA-rapport", "DEXA, InBody eller badevægt"): sidens egen H1 bruges (én H1), og enkel styling i samme stil som /en/. */
+add_filter( 'hello_elementor_page_title', function ( $show ) { return is_page( array( 'forstaa-din-dexa-rapport', 'dexa-inbody-badevaegt' ) ) ? false : $show; }, 11 );
+add_action( 'wp_head', function () {
+	if ( ! is_page( array( 'forstaa-din-dexa-rapport', 'dexa-inbody-badevaegt' ) ) ) { return; }
+	echo '<style>.nds-guide{max-width:860px;margin:0 auto;padding:48px 20px 64px;font-family:Manrope,system-ui,sans-serif;color:#1C2B45;line-height:1.65}.nds-guide h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:#102A4C;font-size:clamp(36px,5vw,56px);line-height:1.05;margin:0 0 14px}.nds-guide h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:#102A4C;font-size:32px;line-height:1.15;margin:44px 0 10px;scroll-margin-top:90px}.nds-guide h3{font-family:Manrope,system-ui,sans-serif;font-weight:700;color:#102A4C;font-size:18px;margin:26px 0 6px}.nds-guide-kicker{text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:#66758A;margin:0 0 8px}.nds-guide-lead{font-size:18px;max-width:62ch}.nds-guide-toc{background:#EEF4FB;border-radius:12px;padding:16px 20px;margin:24px 0}.nds-guide-toc p{margin:0 0 6px;font-weight:700;color:#102A4C}.nds-guide-toc ol{margin:0;padding-left:22px}.nds-guide-scroll{overflow-x:auto;margin:14px 0}.nds-guide table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}.nds-guide th,.nds-guide td{text-align:left;padding:9px 10px;border-bottom:1px solid #E3EAF3;vertical-align:top}.nds-guide th{color:#102A4C;font-weight:700;background:#F6F9FD}.nds-guide ul{padding-left:22px}.nds-guide li{margin-bottom:6px}.nds-guide-cta{background:#EEF4FB;border-radius:16px;padding:22px 24px;margin:40px 0 8px}.nds-guide-cta h2{margin-top:0}.nds-guide-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.nds-guide-btn{display:inline-block;background:#102A4C;color:#fff!important;border-radius:999px;padding:12px 22px;font-weight:700;text-decoration:none}.nds-guide-btn2{background:#fff;color:#102A4C!important;border:1px solid #102A4C}.nds-guide-refs{font-size:14px;color:#3A4A60;padding-left:24px}.nds-guide-refs li{overflow-wrap:anywhere}.nds-guide-note{font-size:14px;color:#66758A}.nds-guide a{color:#183A70}</style>' . "\n";
+}, 2 );
+
 /* WordPress laver ' - ' om til lange tankestreger ved visning. Sitet bruger almindelig bindestreg. */
 add_filter( 'run_wptexturize', '__return_false' );
 
@@ -127,6 +140,7 @@ add_action( 'wp_head', function () {
 		. '.ndx-bar__nav a.is-active{color:#fff!important;font-weight:700;box-shadow:inset 0 -2px 0 var(--ndx)}'
 		. '.ndx-bar__nav i{width:6px;height:6px;border-radius:50%;flex:none}'
 		. '@media(max-width:1379px){.ndx-bar__in{padding:0 20px 2px}}'
+		. '@media(max-width:1024px){.ndx-bar__n{display:none}.ndx-bar__nav{gap:18px}}'
 		. '@media(max-width:767px){.ndx-bar__in{justify-content:center;padding:0 8px 2px}.ndx-bar__brand,.ndx-bar__n{display:none}.ndx-bar__nav{gap:12px}.ndx-bar__nav a{gap:5px;font-size:11.5px}}'
 		. '@media(max-width:359px){.ndx-bar__nav{gap:8px}.ndx-bar__nav a{font-size:11px}}'
 		. '</style>' . "\n";
@@ -207,7 +221,7 @@ function nordic_dexa_schema( $html ) {
 			'email' => 'info@nordicspecialhospital.dk', 'telephone' => '+4577340036', 'legalName' => 'Nordic Specialhospital',
 			'address' => array( '@type' => 'PostalAddress', 'streetAddress' => 'Laurits Olsens Vej 1, 1. sal', 'postalCode' => '2650', 'addressLocality' => 'Hvidovre', 'addressRegion' => 'Region Hovedstaden', 'addressCountry' => 'DK' ),
 			'logo' => $base . '/wp-content/uploads/2026/10/Nordic-Dexa-Scan-2.png',
-			'openingHoursSpecification' => array( array( '@type' => 'OpeningHoursSpecification', 'dayOfWeek' => array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ), 'opens' => '09:00', 'closes' => '17:00' ) ),
+			'openingHoursSpecification' => array( array( '@type' => 'OpeningHoursSpecification', 'dayOfWeek' => array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ), 'opens' => '08:00', 'closes' => '17:00' ) ),
 		);
 		$graph[] = array( '@type' => 'WebSite', '@id' => $base . '/#website', 'url' => $base, 'name' => 'Nordic DEXA Scan', 'inLanguage' => 'da-DK', 'publisher' => array( '@id' => $base . '/#organization' ) );
 		$h1 = preg_match( '#<h1[^>]*>(.*?)</h1>#s', $html, $hm ) ? trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( $hm[1] ), ENT_QUOTES, 'UTF-8' ) ) ) : get_the_title();
@@ -244,8 +258,14 @@ add_action( 'template_redirect', function () {
  * - "Cookie-indstillinger" indsættes ved cookie-linket i footeren, så valget kan ændres.
  * - Hændelser: indsendt formular (generate_lead), klik på telefon og e-mail.
  * ------------------------------------------------------------------------- */
+/* Google Analytics og cookie-banneret er fjernet 18-12-2026 (beslutning: Sheraz). Gamle _ga-cookies og samtykke-cookien slettes hos tilbagevendende besøgende. */
+add_action( 'wp_footer', function () {
+	if ( is_admin() || is_user_logged_in() ) { return; }
+	echo '<script id="nordic-ga-oprydning">(function(){var h=location.hostname.replace(/^www\./,"");document.cookie.split("; ").forEach(function(c){var n=c.split("=")[0];if(/^_ga/.test(n)||n==="nordic_samtykke"){["",h,"."+h].forEach(function(d){document.cookie=n+"=; Max-Age=0; Path=/"+(d?"; Domain="+d:"");});}});})();</script>' . "\n";
+}, 99 );
 if ( ! function_exists( 'nordic_samtykke_id' ) ) {
 	function nordic_samtykke_id() {
+		return ''; // Google Analytics fjernet 18-12-2026. Uden ID vises intet banner, og GA indlæses ikke.
 		if ( isset( $_GET['nsk_preview'] ) ) { return 'G-PREVIEW00'; } // kun visning af banneret til test; indlæser ikke GA
 		$id = trim( (string) get_option( 'nordic_ga_id', '' ) );
 		return preg_match( '/^G-[A-Z0-9]{4,20}$/', $id ) ? $id : '';
