@@ -633,7 +633,7 @@ function nordic_imp_run( $op, &$st ) {
 		if ( ! empty( $in['post_id'] ) && in_array( $op['ability'], array( 'elementor/manage-elements', 'elementor/build-composition' ), true ) && 'publish' === get_post_status( (int) $in['post_id'] ) ) {
 			nordic_imp_ability( 'elementor/publish-document', array( 'post_id' => (int) $in['post_id'] ) );
 		}
-		return array( 'summary' => substr( wp_json_encode( $r ), 0, 300 ) );
+		return array( 'summary' => substr( wp_json_encode( $r ), 0, (int) ( $op['max'] ?? 300 ) ) );
 	}
 	if ( 'page' === $fn ) {
 		$p = $op['page'];
