@@ -2,9 +2,15 @@
 /**
  * Plugin Name: Nordic kvalitet
  * Description: SEO- og kvalitetstillæg for Nordic-sites: strukturerede data (klinik, brødkrumme, FAQ), Open Graph, billedattributter, brødkrumme-navigation, sikkerhedsheaders, sitemap og oprydning i WordPress-standarder. Ændrer ingen synlig tekst.
- * Version: 1.3
+ * Version: 1.4
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+/* Samme fil bruges på alle sites. Rettelser, der kun gælder ét site, styres her: nordic_k_er( 'nordicosteoporose.dk' ). */
+function nordic_k_er( ...$domaener ) {
+	$h = preg_replace( '/^(www\.|dev\.)/', '', strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+	return in_array( $h, $domaener, true );
+}
 
 /* Klinikdata pr. domæne (fra udkastene). */
 function nordic_k_site() {
@@ -25,6 +31,17 @@ function nordic_k_desc() {
 	if ( is_singular() ) { $s = get_post_meta( get_queried_object_id(), '_nordic_seo', true ); if ( ! empty( $s['meta'] ) ) { return $s['meta']; } }
 	return '';
 }
+
+/* SEO-felterne (_nordic_seo: title og meta) kan redigeres via REST af brugere, der må redigere sider. */
+add_action( 'init', function () {
+	if ( ! nordic_k_er( 'nordicosteoporose.dk', 'nordicreumatologi.dk' ) ) { return; }
+	register_post_meta( 'page', '_nordic_seo', array(
+		'single'        => true,
+		'type'          => 'object',
+		'show_in_rest'  => array( 'schema' => array( 'type' => 'object', 'properties' => array( 'title' => array( 'type' => 'string' ), 'meta' => array( 'type' => 'string' ) ), 'additionalProperties' => true ) ),
+		'auth_callback' => function () { return current_user_can( 'edit_pages' ); },
+	) );
+} );
 
 function nordic_k_url() {
 	if ( is_front_page() ) { return home_url( '/' ); }
@@ -136,7 +153,8 @@ function nordic_k_fix( $html ) {
 	// Temaets forældede profil-link
 	$html = preg_replace( '/<link rel="profile" href="http:\/\/gmpg\.org\/xfn\/11"\s*\/?>\s*/i', '', $html );
 	// Brødkrumme: navigationsnavn, aktuel side og strukturerede data
-	if ( false !== $main && class_exists( 'DOMDocument' ) ) {
+	$forside = is_front_page() && nordic_k_er( 'nordicspecialhospital.dk' ); // FAQ-data også på Specialklinikkens forside
+	if ( ( false !== $main || $forside ) && class_exists( 'DOMDocument' ) ) {
 		$ld = array();
 		$doc = new DOMDocument();
 		libxml_use_internal_errors( true );
@@ -144,6 +162,7 @@ function nordic_k_fix( $html ) {
 		libxml_clear_errors();
 		$xp = new DOMXPath( $doc );
 		$mainEl = $xp->query( '//*[@id="hovedindhold"]' )->item( 0 );
+		if ( ! $mainEl && $forside ) { $mainEl = $xp->query( '//*[@data-elementor-type="wp-page"]' )->item( 0 ); } // Forsiden uden #hovedindhold: FAQ-data læses fra Elementor-siden
 		$mods = array();
 		if ( $mainEl ) {
 			foreach ( $xp->query( './/nav', $mainEl ) as $nav ) {
@@ -322,6 +341,7 @@ function nordic_k_redirects() {
 			'/dexa/' => 'https://nordicdexascan.dk/',
 			'/flyvemedicin/' => '/laegeattester/', '/flyvemedicin-class-2/' => '/laegeattester/', '/flyvemedicin-cabin-crew/' => '/laegeattester/',
 			'/kardiologi/' => '/helbredsundersogelse/',
+			'/lungemedicin/' => '/helbredsundersogelse/', '/neurologi/' => '/', // godkendt af Sheraz 2026-12-22
 			'/extra-sections/' => '/', '/maintenance-page/' => '/',
 		),
 		'nordicreumatologi.dk' => array(
@@ -382,11 +402,14 @@ add_filter( 'pre_get_document_title', function ( $t ) {
 }, 99 );
 add_filter( 'wp_robots', function ( $r ) {
 	if ( is_page( array( 'side-ikke-fundet', 'siden-findes-ikke' ) ) ) { $r['noindex'] = true; }
+	if ( nordic_k_er( 'nordicspecialhospital.dk' ) && is_page( 'links' ) ) { $r['noindex'] = true; } // godkendt af Sheraz 2026-12-22
 	return $r;
 } );
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args ) {
 	$p = nordic_k_404_page();
 	if ( $p ) { $args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? array() ), array( $p->ID ) ); }
+	$l = nordic_k_er( 'nordicspecialhospital.dk' ) ? get_page_by_path( 'links' ) : null;
+	if ( $l ) { $args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? array() ), array( $l->ID ) ); }
 	return $args;
 } );
 
@@ -486,8 +509,22 @@ add_action( 'wp_head', function () {
  * - "Cookie-indstillinger" indsættes ved cookie-linket i footeren, så valget kan ændres.
  * - Hændelser: indsendt formular (generate_lead), klik på telefon og e-mail.
  * ------------------------------------------------------------------------- */
+/* Layout-rettelser, der tidligere lå i cookie-bannerets CSS (flyttet 18-12-2026, da Google Analytics blev fjernet). */
+add_action( 'wp_head', function () {
+	if ( is_admin() ) { return; }
+	echo '<style id="nordic-layout-rettelser">'
+		. '@media(min-width:768px){.elementor-element-6c1480a>a.e-button-base,.elementor-element-37e878f3>a.e-button-base{align-self:flex-start;min-width:240px}}'
+		. ( nordic_k_er( 'nordicreumatologi.dk' ) ? '.elementor .elementor-element.elementor-element-3044cde3,.elementor .elementor-element.elementor-element-1e095342,.elementor .elementor-element.elementor-element-778460e0,.elementor .elementor-element.elementor-element-48e4f160,.elementor .elementor-element.elementor-element-759dc684{padding-block-end:0!important}.elementor .elementor-element.elementor-element-d9a214e,.elementor .elementor-element.elementor-element-3e948f6,.elementor .elementor-element.elementor-element-41104df,.elementor .elementor-element.elementor-element-022ce3b,.elementor .elementor-element.elementor-element-9adfdb0{padding-block-start:20px!important}' : '' )
+		. '</style>' . "\n";
+}, 98 );
+/* Google Analytics og cookie-banneret er fjernet 18-12-2026 (beslutning: Sheraz). Gamle _ga-cookies og samtykke-cookien slettes hos tilbagevendende besøgende. */
+add_action( 'wp_footer', function () {
+	if ( is_admin() || is_user_logged_in() ) { return; }
+	echo '<script id="nordic-ga-oprydning">(function(){var h=location.hostname.replace(/^www\./,"");document.cookie.split("; ").forEach(function(c){var n=c.split("=")[0];if(/^_ga/.test(n)||n==="nordic_samtykke"){["",h,"."+h].forEach(function(d){document.cookie=n+"=; Max-Age=0; Path=/"+(d?"; Domain="+d:"");});}});})();</script>' . "\n";
+}, 99 );
 if ( ! function_exists( 'nordic_samtykke_id' ) ) {
 	function nordic_samtykke_id() {
+		return ''; // Google Analytics fjernet 18-12-2026. Uden ID vises intet banner, og GA indlæses ikke.
 		if ( isset( $_GET['nsk_preview'] ) ) { return 'G-PREVIEW00'; } // kun visning af banneret til test; indlæser ikke GA
 		$id = trim( (string) get_option( 'nordic_ga_id', '' ) );
 		return preg_match( '/^G-[A-Z0-9]{4,20}$/', $id ) ? $id : '';
