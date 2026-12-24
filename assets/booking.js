@@ -4,6 +4,7 @@
 	if (!R || !window.NB) { return; }
 	// Trin: 1 tid, 2 oplysninger, 3 betaling, 4 supplerende spørgsmål (efter betaling).
 	function nbDob(v) { var m = /^(\d{2})(\d{2})(\d{2})-\d{4}$/.exec(v); if (!m) { return false; } var d = +m[1], mo = +m[2]; var x = new Date(2000, mo - 1, d); return x.getMonth() === mo - 1 && x.getDate() === d; }
+	function nbDate(v) { var m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(v); if (!m || +m[3] < 1900) { return false; } var x = new Date(+m[3], +m[2] - 1, +m[1]); return x.getMonth() === +m[2] - 1 && x.getDate() === +m[1] && x < new Date(new Date().setHours(0, 0, 0, 0)); }
 	var step = 1, sel = { slot: null, date: null, time: null }, view = new Date(), slots = {}, full = {}, busy = false, ref = null, gift = '';
 	view.setDate(1);
 	var MON = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
@@ -18,6 +19,9 @@
 		f.forEach(function (k) { t[k] = val('nbv-f-' + k); });
 		return { hoejde: parseInt(val('nbv-hoejde'), 10) || 0, vaegt: parseFloat(String(val('nbv-vaegt')).replace(',', '.')) || 0, henvist: v('nbv_henvist'), henviser: val('nbv-henviser'), gravid: v('nbv_gravid'), billed: v('nbv_billed'), billedtekst: val('nbv-billedtekst'), helbred: vs('nbv_helbred'), helbredtekst: val('nbv-helbredtekst'), formaal: f, formaaltekst: t, samtykke: vs('nbv_samtykke'), note: val('nbv-note') };
 	}
+	// Med kryds i "Jeg har ikke et dansk CPR-nr." bruges fødselsdatoen i stedet.
+	function noCpr() { return q('#nbd-nocpr').checked; }
+	function idOk() { return noCpr() ? nbDate(q('#nbd-dob').value) && !!v('nbd_koen') : nbDob(q('#nbd-c').value); }
 	function v(n) { var e = R.querySelector('input[name=' + n + ']:checked'); return e ? e.value : ''; }
 	function pad(n) { return (n < 10 ? '0' : '') + n; }
 	function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -30,7 +34,7 @@
 
 	function valid() {
 		if (step === 1) { return !!sel.slot; }
-		if (step === 2) { return q('#nbd-n').value.trim().length > 1 && /\S+@\S+\.\S+/.test(q('#nbd-e').value) && q('#nbd-t').value.replace(/\D/g, '').length >= 8 && (!c2 || nbDob(q('#nbd-c').value)) && q('#nbd-ok').checked; }
+		if (step === 2) { return q('#nbd-n').value.trim().length > 1 && /\S+@\S+\.\S+/.test(q('#nbd-e').value) && q('#nbd-t').value.replace(/\D/g, '').length >= 8 && (!c2 || idOk()) && q('#nbd-ok').checked; }
 		if (step === 4) {
 			var V = visit(), hv = V.hoejde > 197 || V.vaegt > 159;
 			q('[data-stop=g]').hidden = V.gravid !== 'ja'; q('[data-stop=hv]').hidden = !hv;
@@ -38,7 +42,7 @@
 				var k = e.dataset.if, on = k === 'henvist' ? V.henvist === 'ja' : k === 'billed' ? V.billed === 'ja' : k === 'helbred' ? V.helbred.length > 0 : V.formaal.indexOf(k.slice(2)) > -1;
 				e.hidden = !on;
 			});
-			return !busy && nbDob(q('#nbd-c').value) && V.hoejde >= 100 && V.hoejde <= 230 && V.vaegt >= 30 && V.vaegt <= 300 && !!V.henvist && !!V.gravid && !!V.billed && V.formaal.length > 0 && V.samtykke.length === 3;
+			return !busy && idOk() && V.hoejde >= 100 && V.hoejde <= 230 && V.vaegt >= 30 && V.vaegt <= 300 && !!V.henvist && !!V.gravid && !!V.billed && V.formaal.length > 0 && V.samtykke.length === 3;
 		}
 		return !busy;
 	}
@@ -107,7 +111,7 @@
 
 	function pay() {
 		busy = true; show(); err('');
-		post('hold', { slot_id: sel.slot, page: NB.page, t: NB.t, hp: q('#nbd-hp').value, name: q('#nbd-n').value, email: q('#nbd-e').value, phone: q('#nbd-t').value, cpr: c2 ? q('#nbd-c').value : '', gift: gift, accept: q('#nbd-ok').checked, method: (q('input[name=nbpm]:checked') || {}).value || '' })
+		post('hold', { slot_id: sel.slot, page: NB.page, t: NB.t, hp: q('#nbd-hp').value, name: q('#nbd-n').value, email: q('#nbd-e').value, phone: q('#nbd-t').value, cpr: c2 && !noCpr() ? q('#nbd-c').value : '', nocpr: c2 && noCpr(), dob: c2 && noCpr() ? q('#nbd-dob').value : '', koen: c2 && noCpr() ? v('nbd_koen') : '', gift: gift, accept: q('#nbd-ok').checked, method: (q('input[name=nbpm]:checked') || {}).value || '' })
 			.then(function (x) {
 				if (x.ok && x.j.url) { window.location.href = x.j.url; return; }
 				busy = false;
@@ -118,7 +122,7 @@
 	}
 	function sendVisit() {
 		busy = true; show(); err('');
-		post('visit', { ref: ref, cpr: q('#nbd-c').value, visit: visit() })
+		post('visit', { ref: ref, cpr: noCpr() ? '' : q('#nbd-c').value, nocpr: noCpr(), dob: noCpr() ? q('#nbd-dob').value : '', koen: noCpr() ? v('nbd_koen') : '', visit: visit() })
 			.then(function (x) {
 				busy = false;
 				if (x.ok) {
@@ -148,6 +152,13 @@
 	q('#nbd-c').addEventListener('input', function (e) { var d = e.target.value.replace(/\D/g, '').slice(0, 10); e.target.value = d.length > 6 ? d.slice(0, 6) + '-' + d.slice(6) : d; if (nbDob(e.target.value)) { q('#nbd-c-e').hidden = true; } });
 	// Tydelig besked, hvis feltet er udfyldt forkert, når man forlader det.
 	q('#nbd-c').addEventListener('blur', function (e) { var v = e.target.value; q('#nbd-c-e').hidden = !v || nbDob(v); });
+	q('#nbd-nocpr').addEventListener('change', function () { var n = noCpr(); q('#nbd-c-w').hidden = n; q('#nbd-dob-w').hidden = !n; if (n) { q('#nbd-dob').focus(); } });
+	q('#nbd-dob').addEventListener('input', function (e) {
+		if (e.inputType && e.inputType.indexOf('delete') === 0) { return; }
+		var d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.slice(0, 2) + (d.length > 2 ? '-' + d.slice(2, 4) : '') + (d.length > 4 ? '-' + d.slice(4) : '');
+		if (nbDate(e.target.value)) { q('#nbd-dob-e').hidden = true; }
+	});
+	q('#nbd-dob').addEventListener('blur', function (e) { var v = e.target.value; q('#nbd-dob-e').hidden = !v || nbDate(v); });
 	// Gavekort: tjek koden, før den bruges.
 	if (q('#nbd-gchk')) q('#nbd-gchk').addEventListener('click', function () {
 		var c = q('#nbd-g').value.trim().toUpperCase(), m = q('#nbd-gmsg');

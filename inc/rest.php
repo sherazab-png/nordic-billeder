@@ -61,9 +61,9 @@ function nb_rest_hold( WP_REST_Request $r ) {
 	$phone = preg_replace( '/[^0-9+ ]/', '', (string) ( $p['phone'] ?? '' ) );
 	if ( mb_strlen( $name ) < 2 || ! is_email( $email ) || strlen( preg_replace( '/\D/', '', $phone ) ) < 8 ) { return nb_err( 'nb_val', 'Udfyld navn, e-mail og telefonnummer.', 422 ); }
 	// CPR-nr.: ydelser med supplerende spørgsmål (DEXA) får det først efter betalingen (trin 4). Andre ydelser her.
-	$cpr = '';
+	$idd = null;
 	$pv = (bool) nb_svc( nb_page_svc( (int) ( $p['page'] ?? 0 ) ) )['visit'];
-	if ( ! $pv ) { $cpr = nb_cpr_norm( $p['cpr'] ?? '' ); if ( ! $cpr ) { return nb_err( 'nb_val', 'Skriv CPR-nr. som ddmmåå-xxxx, fx 010180-1234.', 422 ); } }
+	if ( ! $pv ) { $idd = nb_id_parse( $p ); if ( is_wp_error( $idd ) ) { return nb_err( 'nb_val', $idd->get_error_message(), 422 ); } }
 	if ( empty( $p['accept'] ) ) { return nb_err( 'nb_val', 'Du skal acceptere handelsbetingelser og privatlivspolitik.', 422 ); }
 	$page = (int) ( $p['page'] ?? 0 );
 	if ( ! $page || ! has_shortcode( (string) get_post_field( 'post_content', $page ), 'nordic_booking' ) ) { return nb_err( 'nb_val', 'Ugyldig side.', 400 ); }
@@ -77,7 +77,7 @@ function nb_rest_hold( WP_REST_Request $r ) {
 	if ( ! nb_key() ) { nb_log( null, 'crypto_error', 'nøgle mangler' ); return nb_err( 'nb_off', 'Online booking er midlertidigt lukket. Ring til os.', 503 ); }
 	$s = nb_settings(); $now = nb_now();
 	$ref = wp_generate_password( 24, false, false );
-	$wpdb->insert( nb_t( 'bookings' ), array( 'ref' => $ref, 'slot_id' => $slot->id, 'svc' => $sv['key'], 'starts_utc' => $slot->starts_utc, 'status' => 'hold', 'name' => $name, 'email' => $email, 'phone' => $phone, 'cpr' => $cpr ? nb_encrypt( array( 'cpr' => $cpr ) ) : null, 'amount' => (int) $sv['price_ore'], 'currency' => $s['currency'], 'created_at' => $now, 'updated_at' => $now ) );
+	$wpdb->insert( nb_t( 'bookings' ), array( 'ref' => $ref, 'slot_id' => $slot->id, 'svc' => $sv['key'], 'starts_utc' => $slot->starts_utc, 'status' => 'hold', 'name' => $name, 'email' => $email, 'phone' => $phone, 'cpr' => $idd ? nb_encrypt( $idd ) : null, 'amount' => (int) $sv['price_ore'], 'currency' => $s['currency'], 'created_at' => $now, 'updated_at' => $now ) );
 	$bid = (int) $wpdb->insert_id;
 	if ( ! $bid ) { return nb_err( 'nb_db', 'Teknisk fejl. Prøv igen, eller ring til os.', 500 ); }
 	$held = gmdate( 'Y-m-d H:i:s', time() + max( 30, (int) $s['hold_min'] ) * 60 );
@@ -125,13 +125,13 @@ function nb_rest_visit( WP_REST_Request $r ) {
 	if ( $b->visit_at ) { return nb_err( 'nb_done', 'Dine svar er allerede modtaget. Ring til os, hvis du vil rette noget.', 409 ); }
 	if ( ! in_array( $b->status, array( 'hold', 'paid' ), true ) ) { return nb_err( 'nb_state', 'Bookingen er ikke aktiv.', 409 ); }
 	$v = (array) ( $p['visit'] ?? array() );
-	// CPR-nr. oplyses her (efter betalingen). Har bookingen allerede et CPR-nr., er feltet valgfrit.
-	$cpr = nb_cpr_norm( $p['cpr'] ?? '' );
-	if ( ! $cpr && ! $b->cpr ) { return nb_err( 'nb_val', 'Skriv dit CPR-nr. som ddmmåå-xxxx, fx 010180-1234.', 422 ); }
+	// CPR-nr. eller fødselsdato oplyses her (efter betalingen). Har bookingen det allerede, er feltet valgfrit.
+	$idd = nb_id_parse( $p );
+	if ( is_wp_error( $idd ) && ! $b->cpr ) { return nb_err( 'nb_val', $idd->get_error_message(), 422 ); }
 	$d = nb_visit_parse( $v );
 	if ( is_wp_error( $d ) ) { return nb_err( 'nb_val', $d->get_error_message(), 422 ); }
 	$enc = nb_encrypt( $d );
-	$cenc = $cpr ? nb_encrypt( array( 'cpr' => $cpr ) ) : $b->cpr;
+	$cenc = is_wp_error( $idd ) ? $b->cpr : nb_encrypt( $idd );
 	if ( false === $enc || false === $cenc ) { return nb_err( 'nb_off', 'Teknisk fejl. Ring til os.', 503 ); }
 	$n = $wpdb->query( $wpdb->prepare( 'UPDATE ' . nb_t( 'bookings' ) . ' SET visit=%s, cpr=%s, visit_at=%s, updated_at=%s WHERE id=%d AND visit_at IS NULL', $enc, $cenc, nb_now(), nb_now(), $b->id ) );
 	if ( 1 !== (int) $n ) { return nb_err( 'nb_done', 'Dine svar er allerede modtaget.', 409 ); }

@@ -2,11 +2,14 @@
 /* Kerne: indstillinger, tabeller, kryptering, roller, log, tider og bookingstatus. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+/* Ydelsens navn. Det eneste sted, navnet står i bookingen: side, betaling, mails, kvittering, gavekort og MultiMed henter det herfra. */
+function nb_product_name() { return 'Helkrops-DEXA'; }
+
 function nb_settings() {
 	$d = array(
 		'price_ore'    => 99900,
 		'currency'     => 'dkk',
-		'product'      => 'Basis helkrops-DEXA',
+		'product'      => nb_product_name(),
 		'hold_min'     => 30,      // Stripe kræver mindst 30 minutter for en Checkout-session.
 		'grace_min'    => 10,      // Ekstra ventetid før en udløbet reservation frigives (forsinkede webhooks).
 		'lead_hours'   => 2,       // Tidligste booking i forhold til nu.
@@ -21,14 +24,14 @@ function nb_settings() {
 		'gift_page_url' => '',
 	);
 	$s = wp_parse_args( (array) get_option( 'nb_settings', array() ), $d );
-	$s['price_ore'] = $d['price_ore']; $s['cancel_text'] = $d['cancel_text']; if ( ! $s['terms_url'] ) { $s['terms_url'] = $d['terms_url']; } if ( ! $s['privacy_url'] ) { $s['privacy_url'] = $d['privacy_url']; } $s['address'] = str_replace( 'Olsens vej', 'Olsens Vej', (string) $s['address'] ); // Prisen styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
+	$s['price_ore'] = $d['price_ore']; $s['product'] = $d['product']; $s['cancel_text'] = $d['cancel_text']; if ( ! $s['terms_url'] ) { $s['terms_url'] = $d['terms_url']; } if ( ! $s['privacy_url'] ) { $s['privacy_url'] = $d['privacy_url']; } $s['address'] = str_replace( 'Olsens vej', 'Olsens Vej', (string) $s['address'] ); // Pris og navn styres kun her i koden, så en gammel gemt indstilling ikke kan overskrive den.
 	return $s;
 }
 
 /* Ydelser, der kan bookes online. Pris i øre, varighed i minutter. Farven bruges i ugeplanen. */
 function nb_services() {
 	return array(
-		'dexa'  => array( 'label' => 'Basis helkrops-DEXA', 'short' => 'DEXA', 'price_ore' => 99900, 'dur' => 20, 'color' => array( '#d1f0d8', '#4ab866', '#0a4b1e', '#2e8b4a' ), 'clinic' => 'Nordic DEXA Scan', 'visit' => true, 'subj' => 'DEXA-scanning', 'mm' => 'DEXA Basis' ),
+		'dexa'  => array( 'label' => nb_product_name(), 'short' => 'DEXA', 'price_ore' => 99900, 'dur' => 20, 'color' => array( '#d1f0d8', '#4ab866', '#0a4b1e', '#2e8b4a' ), 'clinic' => 'Nordic DEXA Scan', 'visit' => true, 'subj' => 'DEXA-scanning', 'mm' => nb_product_name() ),
 		'reuma' => array( 'label' => 'Forundersøgelse (reumatologi eller idrætsmedicin)', 'short' => 'Reumatologi', 'price_ore' => 300000, 'dur' => 40, 'color' => array( '#e6defd', '#7a5af5', '#2d1a7a', '#6247d6' ), 'clinic' => 'Nordic Reumatologi', 'visit' => false, 'subj' => 'forundersøgelse hos Nordic Reumatologi', 'mm' => 'Forundersøgelse reumatologi' ),
 		'osteo' => array( 'label' => 'Osteoporoseudredning', 'short' => 'Osteoporose', 'price_ore' => 399900, 'dur' => 40, 'color' => array( '#ffe6c7', '#e08a1e', '#6b3a00', '#c46f0a' ), 'clinic' => 'Nordic Osteoporose', 'visit' => false, 'subj' => 'osteoporoseudredning hos Nordic Osteoporose', 'mm' => 'Osteoporoseudredning' ),
 	);
@@ -263,6 +266,36 @@ function nb_cpr_norm( $v ) {
 	$v = preg_replace( '/\s/', '', (string) $v );
 	if ( ! preg_match( '/^(\d{2})(\d{2})(\d{2})-?(\d{4})$/', $v, $m ) || ! checkdate( (int) $m[2], (int) $m[1], 2000 ) ) { return ''; }
 	return $m[1] . $m[2] . $m[3] . '-' . $m[4];
+}
+/* Fødselsdato som dd-mm-åååå, eller '' hvis ugyldig (datoen skal findes og ligge i fortiden). Bruges, når patienten ikke har et dansk CPR-nr. */
+function nb_dob_norm( $v ) {
+	if ( ! preg_match( '/^\s*(\d{2})[-.\/ ]?(\d{2})[-.\/ ]?(\d{4})\s*$/', (string) $v, $m ) || ! checkdate( (int) $m[2], (int) $m[1], (int) $m[3] ) ) { return ''; }
+	if ( (int) $m[3] < 1900 || $m[3] . '-' . $m[2] . '-' . $m[1] >= wp_date( 'Y-m-d', null, nb_tz() ) ) { return ''; }
+	return $m[1] . '-' . $m[2] . '-' . $m[3];
+}
+/* CPR-nr. eller (med kryds i "Jeg har ikke et dansk CPR-nr.") fødselsdato og køn fra formularen (køn fremgår ellers af CPR-nr. og bruges i DEXA-beregningen). Returnerer array til kryptering eller WP_Error. */
+function nb_id_parse( array $p ) {
+	if ( ! empty( $p['nocpr'] ) ) {
+		$dob = nb_dob_norm( $p['dob'] ?? '' );
+		if ( ! $dob ) { return new WP_Error( 'nb_val', 'Skriv din fødselsdato som dd-mm-åååå, fx 01-01-1980.' ); }
+		$sex = (string) ( $p['koen'] ?? '' );
+		return in_array( $sex, array( 'kvinde', 'mand' ), true ) ? array( 'dob' => $dob, 'koen' => $sex ) : new WP_Error( 'nb_val', 'Vælg køn.' );
+	}
+	$cpr = nb_cpr_norm( $p['cpr'] ?? '' );
+	return $cpr ? array( 'cpr' => $cpr ) : new WP_Error( 'nb_val', 'Skriv dit CPR-nr. som ddmmåå-xxxx, fx 010180-1234. Har du ikke et dansk CPR-nr., så sæt kryds og skriv din fødselsdato.' );
+}
+/* Til klinikken: "CPR-nr.: 010180-1234" eller "Fødselsdato: 01-01-1980, kvinde (intet dansk CPR-nr.)". '' hvis intet er oplyst. */
+function nb_id_line( $b ) {
+	$c = nb_decrypt( $b->cpr );
+	if ( ! empty( $c['cpr'] ) ) { return 'CPR-nr.: ' . $c['cpr']; }
+	return ! empty( $c['dob'] ) ? 'Fødselsdato: ' . $c['dob'] . ( empty( $c['koen'] ) ? '' : ', ' . $c['koen'] ) . ' (intet dansk CPR-nr.)' : '';
+}
+/* Felterne CPR-nr., afkrydsning, fødselsdato og køn. Bruges i trin 4 (DEXA) og trin 2 (øvrige ydelser). */
+function nb_id_fields_html( $hint ) {
+	return '<div class="fld" id="nbd-c-w"><label for="nbd-c">CPR-nr. (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h nbd-c-e"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Bindestregen kommer af sig selv. ' . esc_html( $hint ) . '</span><span class="nbd-hint" id="nbd-c-e" role="alert" style="color:#B42318" hidden>Skriv alle 10 cifre i dit CPR-nr., fx 010180-1234.</span></div>'
+		. '<label class="opt" style="margin:0 0 14px"><input type="checkbox" id="nbd-nocpr" aria-controls="nbd-dob-w"> <span>Jeg har ikke et dansk CPR-nr.</span></label>'
+		. '<div id="nbd-dob-w" hidden><div class="fld"><label for="nbd-dob">Fødselsdato (dd-mm-åååå)</label><input id="nbd-dob" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="dd-mm-åååå" aria-describedby="nbd-dob-h nbd-dob-e"><span class="nbd-hint" id="nbd-dob-h">Skriv som dd-mm-åååå, fx 01-01-1980. Bindestregerne kommer af sig selv. ' . esc_html( $hint ) . '</span><span class="nbd-hint" id="nbd-dob-e" role="alert" style="color:#B42318" hidden>Skriv en gyldig fødselsdato, fx 01-01-1980.</span></div>'
+		. '<fieldset><legend>Køn</legend><label class="opt"><input type="radio" name="nbd_koen" value="kvinde"> <span>Kvinde</span></label><label class="opt"><input type="radio" name="nbd_koen" value="mand"> <span>Mand</span></label><span class="nbd-hint">Køn fremgår normalt af CPR-nr. og bruges, når dit resultat beregnes og vurderes.</span></fieldset></div>';
 }
 /* Hurtigvalg: den første ledige tid på hver af de næste dage med ledige tider (det første element er "Første ledige tid"). */
 function nb_quick_slots( $svc = 'dexa', $n = 4 ) {

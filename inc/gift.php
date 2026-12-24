@@ -1,5 +1,5 @@
 <?php
-/* Gavekort: én Basis helkrops-DEXA, gyldigt 1 år. Køb via Stripe Checkout. Indløses ved booking i stedet for betaling.
+/* Gavekort: én Helkrops-DEXA, gyldigt 1 år. Køb via Stripe Checkout. Indløses ved booking i stedet for betaling.
    Afvises scanningen, refunderes købet til køberen. Koden gemmes som hash (opslag) og krypteret (genudsendelse). */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 

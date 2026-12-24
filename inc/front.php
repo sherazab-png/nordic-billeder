@@ -11,11 +11,11 @@ function nb_page_svc( $page_id ) {
 function nb_front_cfg( $svc ) {
 	$c = array(
 		'dexa'  => array(
-			'h1' => 'Book Basis helkrops-DEXA', 'lead' => 'Præcis kortlægning af din kropssammensætning med lægefaglig vurdering. Ingen henvisning, ingen ventetid.',
+			'h1' => 'Book ' . nb_product_name(), 'lead' => 'Præcis kortlægning af din kropssammensætning med lægefaglig vurdering. Ingen henvisning, ingen ventetid.',
 			'trust' => array( 'Rapport inden for 24 timer', 'Ingen henvisning' ),
 			'chk' => array( 'Helkrops DEXA-scanning', 'Fedtprocent og fedtfordeling', 'Estimat af visceralt fedt', 'Segmentanalyse (arme/ben/torso)', 'Muskelmasse og muskelbalance', 'Knoglemineralindhold', 'Skriftlig rapport inden for 24 timer' ),
-			'alt' => 'Online booking gælder Basis-scanningen. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op?',
-			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår. Er scanningen ikke egnet for dig, kontakter vi dig og refunderer hele beløbet.',
+			'alt' => 'Online booking gælder ' . nb_product_name() . '. Har du en sundhedsforsikring, ønsker du en anden pakke, eller vil du hellere ringes op?',
+			'before' => 'Tilbuddet er for voksne. DEXA-scanning udføres ikke under graviditet, men amning er som udgangspunkt ikke en hindring. Scanneren giver de mest nøjagtige resultater op til 197 cm i højde og 159 kg i vægt. Efter betalingen besvarer du nogle korte supplerende spørgsmål, som en læge gennemgår, og oplyser dit CPR-nr. Har du ikke et dansk CPR-nr., bruger du din fødselsdato. Er scanningen ikke egnet for dig, kontakter vi dig og refunderer hele beløbet.',
 			'refund' => 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.',
 			'dur' => 'Selve scanningen tager ca. 10 minutter',
 			'prep' => 'Der kræves ingen særlig forberedelse. Kom gerne ca. 15 minutter før din tid i let, tynd beklædning uden metaldele, fx leggings, shorts og T-shirt, og medbring dit sygesikringsbevis. Du får en samlet vejledning i din bekræftelse.',
@@ -116,7 +116,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 				<div class="fld"><label for="nbd-n">Navn</label><input id="nbd-n" type="text" autocomplete="name" maxlength="190"></div>
 				<div class="fld"><label for="nbd-e">E-mail</label><input id="nbd-e" type="email" autocomplete="email" maxlength="190"></div>
 				<div class="fld"><label for="nbd-t">Telefon</label><input id="nbd-t" type="tel" autocomplete="tel" maxlength="20"></div>
-				<?php if ( ! $vis ) : ?><div class="fld"><label for="nbd-c">CPR-nr. (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h nbd-c-e"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Bindestregen kommer af sig selv. Behandles fortroligt og sendes ikke til betalingsudbyderen.</span><span class="nbd-hint" id="nbd-c-e" role="alert" style="color:#B42318" hidden>Skriv alle 10 cifre i dit CPR-nr., fx 010180-1234.</span></div><?php endif; ?>
+				<?php if ( ! $vis ) { echo nb_id_fields_html( 'Behandles fortroligt og sendes ikke til betalingsudbyderen.' ); } // phpcs:ignore ?>
 				<div class="nbd-hp" aria-hidden="true"><label>Lad dette felt stå tomt <input id="nbd-hp" type="text" tabindex="-1" autocomplete="off"></label></div>
 				<div class="nbd-info" style="background:var(--bg2)"><b>Før du betaler:</b> <?php echo esc_html( $cf['before'] ); ?></div>
 				<label class="opt" style="margin-top:12px"><input type="checkbox" id="nbd-ok"> <span>Jeg har læst <?php echo $terms; // phpcs:ignore ?> samt <?php echo $priv; // phpcs:ignore ?>.</span></label>
@@ -133,7 +133,7 @@ add_shortcode( 'nordic_booking', function ( $atts ) {
 			</section>
 			<?php if ( $vis ) : ?><section class="nbd-pane" data-p="4" hidden>
 				<h2>Supplerende spørgsmål</h2>
-				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Oplys dit CPR-nr. og besvar de supplerende spørgsmål. Det tager kun et par minutter.</p>
+				<p class="nbd-ok-pay" id="nbd-paid" hidden>Tak - din betaling er modtaget. Oplys dit CPR-nr. eller din fødselsdato, og besvar de supplerende spørgsmål. Det tager kun et par minutter.</p>
 				<p class="nbd-hint" style="margin:0 0 14px">Det er et krav i strålebeskyttelseslovgivningen, at en DEXA-scanning skal være berettiget. Dine svar læses kun af klinikkens sundhedspersonale.</p>
 				<?php echo nb_visit_form_html(); // phpcs:ignore ?>
 			</section><?php endif; ?>

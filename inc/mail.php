@@ -24,7 +24,7 @@ function nb_sig( $b = null ) { $s = nb_settings(); $a = $b ? preg_replace( '/^[^
 function nb_mail_paid( $b ) {
 	$s = nb_settings();
 	return nb_send( $b, 'paid', $b->email, 'Vi har modtaget din booking - ' . nb_human( $b->starts_utc ),
-		"Hej " . $b->name . "\n\nTak for din booking af " . nb_bsvc( $b )['label'] . " " . nb_human( $b->starts_utc ) . ".\n\n" . ( $b->gift_id ? 'Dit gavekort er registreret, og der skal ikke betales mere.' : 'Vi har modtaget din betaling.' ) . "\n\n" . ( $b->visit_at ? "Vi har modtaget dine svar på de supplerende spørgsmål. Du får en bekræftelse med praktiske oplysninger på e-mail." : "Oplys venligst dit CPR-nr. og besvar de supplerende spørgsmål, hvis du ikke allerede har gjort det. Det tager kun et par minutter:\n" . nb_visit_link( $b ) ) . "\n\n" . ( $b->gift_id ? 'Kan scanningen ikke gennemføres, refunderer vi beløbet til den, der købte gavekortet.' : 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.' ) . ( $b->gift_id ? '' : ( 'stripe' !== nb_provider() ? "\n\nKvittering: " . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. for ' . nb_bsvc( $b )['label'] . ' er betalt med ' . nb_paid_via( $b->pi_id ) . ( $b->paid_at ? ' den ' . nb_local( $b->paid_at, 'd.m.Y' ) : '' ) . '.' : "\n\nDin kvittering kommer i en separat e-mail fra vores betalingsudbyder Stripe." ) ) . "\n\nOrdrenummer: " . nb_no( $b ) . nb_sig( $b ) );
+		"Hej " . $b->name . "\n\nTak for din booking af " . nb_bsvc( $b )['label'] . " " . nb_human( $b->starts_utc ) . ".\n\n" . ( $b->gift_id ? 'Dit gavekort er registreret, og der skal ikke betales mere.' : 'Vi har modtaget din betaling.' ) . "\n\n" . ( $b->visit_at ? "Vi har modtaget dine svar på de supplerende spørgsmål. Du får en bekræftelse med praktiske oplysninger på e-mail." : "Oplys venligst dit CPR-nr. (eller din fødselsdato, hvis du ikke har et dansk CPR-nr.) og besvar de supplerende spørgsmål, hvis du ikke allerede har gjort det. Det tager kun et par minutter:\n" . nb_visit_link( $b ) ) . "\n\n" . ( $b->gift_id ? 'Kan scanningen ikke gennemføres, refunderer vi beløbet til den, der købte gavekortet.' : 'Kan scanningen ikke gennemføres, refunderer vi hele beløbet.' ) . ( $b->gift_id ? '' : ( 'stripe' !== nb_provider() ? "\n\nKvittering: " . number_format( $b->amount / 100, 2, ',', '.' ) . ' kr. for ' . nb_bsvc( $b )['label'] . ' er betalt med ' . nb_paid_via( $b->pi_id ) . ( $b->paid_at ? ' den ' . nb_local( $b->paid_at, 'd.m.Y' ) : '' ) . '.' : "\n\nDin kvittering kommer i en separat e-mail fra vores betalingsudbyder Stripe." ) ) . "\n\nOrdrenummer: " . nb_no( $b ) . nb_sig( $b ) );
 }
 /* Samlet mail til klinikken med alle oplysninger, så tiden kan overføres til klinikkens kalender.
    Indeholder CPR og helbredssvar: sendes via sitets Microsoft 365-forbindelse (TLS) til klinikkens egen postkasse,
@@ -34,7 +34,6 @@ function nb_mail_clinic_new( $b ) {
 	$s = nb_settings();
 	$f = array( 'kost' => 'Kostomlægning eller vægttab', 'sport' => 'Optimering af sportspræstation', 'opf' => 'Opfølgning efter sygdom eller behandling', 'andet' => 'Andet' );
 	$v = $b->visit_at ? nb_decrypt( $b->visit ) : null;
-	$c = nb_decrypt( $b->cpr );
 	$dur = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT dur_min FROM ' . nb_t( 'slots' ) . ' WHERE id=%d', $b->slot_id ) ) ?: 20;
 	$L = array();
 	$L[] = 'NY ONLINE BOOKING - ' . mb_strtoupper( nb_bsvc( $b )['label'] );
@@ -44,7 +43,7 @@ function nb_mail_clinic_new( $b ) {
 	$L[] = '';
 	$L[] = 'PATIENT';
 	$L[] = 'Navn: ' . $b->name;
-	$L[] = 'CPR-nr.: ' . ( $c['cpr'] ?? '-' );
+	$L[] = nb_id_line( $b ) ?: 'CPR-nr.: -';
 	$L[] = 'Telefon: ' . $b->phone;
 	$L[] = 'E-mail: ' . $b->email;
 	$L[] = '';
@@ -95,7 +94,7 @@ function nb_mail_clinic_answers( $b ) {
 	$v = nb_decrypt( $b->visit ); if ( ! $v ) { return false; }
 	add_filter( 'fluentmail_will_log_email', '__return_false', 999 );
 	$ok = wp_mail( $s['clinic_email'], 'Svar modtaget: booking ' . nb_local( $b->starts_utc, 'd.m.Y H:i' ) . ' - ' . $b->name,
-		"PATIENT\nNavn: " . $b->name . "\nCPR-nr.: " . ( nb_decrypt( $b->cpr )['cpr'] ?? '-' ) . "\nOrdrenummer: " . nb_no( $b ) . "\n\nSUPPLERENDE SPØRGSMÅL\n" . nb_visit_text( $v ) . "\n\nIntern gennemgang:\n" . admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id ) . "\n\nFORTROLIGT: indeholder CPR- og helbredsoplysninger.", array( 'Content-Type: text/plain; charset=UTF-8' ) );
+		"PATIENT\nNavn: " . $b->name . "\n" . ( nb_id_line( $b ) ?: 'CPR-nr.: -' ) . "\nOrdrenummer: " . nb_no( $b ) . "\n\nSUPPLERENDE SPØRGSMÅL\n" . nb_visit_text( $v ) . "\n\nIntern gennemgang:\n" . admin_url( 'admin.php?page=nb-bookings&b=' . (int) $b->id ) . "\n\nFORTROLIGT: indeholder CPR- og helbredsoplysninger.", array( 'Content-Type: text/plain; charset=UTF-8' ) );
 	remove_filter( 'fluentmail_will_log_email', '__return_false', 999 );
 	nb_log( $b->id, $ok ? 'mail_ok' : 'mail_fejl', 'klinik svar' );
 	return $ok;
@@ -135,7 +134,7 @@ function nb_mail_confirmed( $b ) {
 }
 function nb_mail_reminder( $b ) {
 	return nb_send( $b, 'reminder', $b->email, 'Påmindelse: besvar de supplerende spørgsmål før din ' . nb_bsvc( $b )['subj'],
-		"Hej " . $b->name . "\n\nTak for din booking " . nb_human( $b->starts_utc ) . ".\n\nVi mangler stadig dit CPR-nr. og dine svar på de supplerende spørgsmål. Udfyld dem venligst før din scanning. Det tager kun et par minutter:\n" . nb_visit_link( $b ) . "\n\nRing gerne til os, hvis du har spørgsmål.\n\nOrdrenummer: " . nb_no( $b ) . nb_sig( $b ) );
+		"Hej " . $b->name . "\n\nTak for din booking " . nb_human( $b->starts_utc ) . ".\n\nVi mangler stadig dit CPR-nr. (eller din fødselsdato) og dine svar på de supplerende spørgsmål. Udfyld dem venligst før din scanning. Det tager kun et par minutter:\n" . nb_visit_link( $b ) . "\n\nRing gerne til os, hvis du har spørgsmål.\n\nOrdrenummer: " . nb_no( $b ) . nb_sig( $b ) );
 }
 function nb_mail_rejected( $b ) {
 	return nb_send( $b, 'rejected', $b->email, 'Din booking af ' . nb_bsvc( $b )['subj'],

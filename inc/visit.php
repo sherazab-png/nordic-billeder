@@ -1,6 +1,6 @@
 <?php
 /* Supplerende spørgsmål (visitation), version 3: samme indhold som klinikkens spørgeskema på /dexa-scanning-form/.
-   Navn, e-mail, telefon og fødselsdato (CPR) er allerede givet i "Dine oplysninger" og spørges ikke igen.
+   Navn, e-mail, telefon er allerede givet i "Dine oplysninger" og spørges ikke igen.
    Svarene krypteres og vises kun for lægerollen. */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -25,7 +25,7 @@ function nb_visit_opts() {
 		),
 		'samtykke' => array(
 			'info'    => 'Jeg har læst informationen om undersøgelsen og stråledosis og ønsker at få foretaget DXA-scanningen. Jeg ved, at jeg kan stille spørgsmål og fortryde når som helst.',
-			'journal' => 'Jeg er orienteret om, at klinikken gemmer mine oplysninger, herunder CPR-nr. og helbredsoplysninger, i min patientjournal, som loven kræver.',
+			'journal' => 'Jeg er orienteret om, at klinikken gemmer mine oplysninger, herunder CPR-nr. eller fødselsdato og helbredsoplysninger, i min patientjournal, som loven kræver.',
 			'rigtig'  => 'Jeg bekræfter, at mine svar er rigtige efter bedste overbevisning.',
 		),
 	);
@@ -37,7 +37,7 @@ function nb_visit_form_html() {
 	$check = function ( $name, $k, $l ) { return '<label class="opt"><input type="checkbox" name="' . $name . '" value="' . esc_attr( $k ) . '"> <span>' . esc_html( $l ) . '</span></label>'; };
 	$h = '<div class="nbd-info" style="background:var(--bg2)"><b>Om undersøgelsen</b><br>En DXA-scanning er en hurtig og skånsom undersøgelse, der måler kroppens knoglemasse, fedtmasse og muskelmasse ved hjælp af en meget lav dosis røntgenstråling.<br><br>På vores GE Lunar Prodigy-scanner er strålebelastningen særdeles lav. En DXA-scanning indebærer typisk en effektiv stråledosis i størrelsesordenen 0,003-0,010 mSv, afhængigt af undersøgelsestype og scanningsprotokol. Til sammenligning modtager vi omkring 0,008 mSv dagligt fra naturlig baggrundsstråling.<br><br>Selvom strålebelastningen er meget lav, foretager vi altid en individuel sundhedsfaglig vurdering for at sikre, at undersøgelsen er relevant og berettiget for dig.</div>';
 	$h .= '<h3>1. Om dig</h3>'
-		. '<div class="fld"><label for="nbd-c">CPR-nr. (ddmmåå-xxxx)</label><input id="nbd-c" type="text" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="ddmmåå-xxxx" pattern="[0-9]{6}-[0-9]{4}" aria-describedby="nbd-c-h nbd-c-e"><span class="nbd-hint" id="nbd-c-h">Skriv som ddmmåå-xxxx, fx 010180-1234. Bindestregen kommer af sig selv. Bruges kun til din journal hos klinikken og behandles fortroligt.</span><span class="nbd-hint" id="nbd-c-e" role="alert" style="color:#B42318" hidden>Skriv alle 10 cifre i dit CPR-nr., fx 010180-1234.</span></div>'
+		. nb_id_fields_html( 'Bruges kun til din journal hos klinikken og behandles fortroligt.' )
 		. '<div class="nbd-two">'
 		. '<div class="fld"><label for="nbv-hoejde">Højde (cm)</label><input id="nbv-hoejde" type="number" inputmode="numeric" min="100" max="230" step="1"><span class="nbd-hint">Angiv din aktuelle højde i centimeter.</span></div>'
 		. '<div class="fld"><label for="nbv-vaegt">Vægt (kg)</label><input id="nbv-vaegt" type="number" inputmode="decimal" min="30" max="300" step="0.1"><span class="nbd-hint">Angiv din aktuelle vægt i kilogram.</span></div></div>'
